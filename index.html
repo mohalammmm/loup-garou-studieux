@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loup-Garou studieux</title>
+<meta name="description" content="Jeu de rôle façon Loup-Garou pour réviser le droit de l’entreprise, à 6 à 8 joueurs, sans compte.">
+<meta name="x-search" content="Jeu de rôle multijoueur inspiré du Loup-Garou pour réviser le droit de l’entreprise : formes juridiques, régimes sociaux et fiscaux, protection du patrimoine, mandats du dirigeant. Huit joueurs rejoignent une partie avec un code ; deux loups-garous connaissent la bonne réponse et tentent d’induire la classe en erreur, une voyante et un sorcier ont des pouvoirs. Ambiance tableau noir à la craie, avec un mode d’essai contre des robots.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un jeu de soirée en classe, joueur et un peu inquiétant, jamais brouillon.
+   IDEA: le tableau noir de la salle d'étude, la nuit ; les réponses corrigées au stylo rouge.
+   PICTURE: un loup-garou à lunettes et chapeau de diplômé, dessiné à la craie, sous la lune.
+   COLOUR and TYPE: vert ardoise dominant, craie blanche, rouge correction en accent, lune pâle ; Patrick Hand + Nunito.
+   LAYOUT: accueil en affiche ; en jeu, l'étape en grand, la classe (joueurs) dans une colonne à côté. */
+:root{color-scheme:dark;--bg:#17302a;--p1:#1f3d35;--p2:#285046;--line:rgba(242,239,228,.2);--chalk:#f2efe4;--dim:#b3c8be;--red:#ff6a52;--moon:#f4e4a0;--ok:#93e6ad}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg) radial-gradient(ellipse at 20% 0%,#21443b 0,transparent 60%) fixed;color:var(--chalk);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.hand{font-family:"Patrick Hand","Comic Sans MS",cursive;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:2px solid var(--chalk);background:transparent;cursor:pointer;font-weight:800}
+.btn.main{background:var(--chalk);color:#17302a}.btn.red{border-color:var(--red);background:var(--red);color:#1a0f0c}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--moon);outline-offset:2px}
+input[type=text]{min-height:48px;width:100%;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#12261f;font-size:17px}
+.muted{color:var(--dim)}.small{font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);color:#1a0f0c;font-weight:800;padding:10px 16px;border-radius:12px;z-index:50;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.home{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}
+.hero h1{font-size:clamp(44px,7vw,76px)}
+.hero .lead{font-size:18px;color:var(--dim);margin:12px 0 22px;max-width:34em}
+.board{aspect-ratio:10/9;width:100%;border-radius:18px;background:#12261f;border:10px solid #6b4a2f;box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 18px 40px rgba(0,0,0,.35)}
+.board svg{width:100%;height:100%;display:block}
+.form{display:grid;gap:12px;max-width:440px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.note{font-size:14px;color:var(--dim)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.board{max-width:420px}}
+</style>
+<main id="home" class="home">
+  <section class="hero">
+    <div>
+      <h1>Loup-Garou studieux</h1>
+      <p class="lead">Huit élèves, deux loups-garous qui connaissent les réponses. Révisez le droit de l’entreprise… et démasquez ceux qui vous font douter.</p>
+      <div class="form">
+        <label class="small muted" for="pseudo">Ton pseudo</label>
+        <input id="pseudo" type="text" maxlength="16" placeholder="Ex. Moha" autocomplete="off">
+        <div class="row">
+          <button class="btn main" id="bCreate" disabled>Créer une partie</button>
+        </div>
+        <div class="row">
+          <input id="joinCode" type="text" maxlength="4" placeholder="Code (4 lettres)" autocomplete="off" style="text-transform:uppercase">
+          <button class="btn" id="bJoin" disabled>Rejoindre</button>
+        </div>
+        <button class="btn" id="bResume" hidden></button>
+        <p class="note" id="netNote">Connexion au jeu en ligne…</p>
+        <button class="btn" id="bBots">Essayer seul contre 7 robots</button>
+      </div>
+    </div>
+    <div class="board" aria-hidden="true">
+      <svg viewBox="0 0 400 360">
+        <defs><filter id="chalk"><feTurbulence baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/></filter></defs>
+        <g filter="url(#chalk)" fill="none" stroke="#f2efe4" stroke-linecap="round" stroke-linejoin="round" opacity=".55" font-family="Patrick Hand, cursive">
+          <text x="22" y="44" fill="#f2efe4" stroke="none" font-size="22">IS 25 %</text>
+          <text x="300" y="300" fill="#f2efe4" stroke="none" font-size="20">SASU</text>
+          <text x="24" y="320" fill="#f2efe4" stroke="none" font-size="20">TNS ≠ assimilé</text>
+          <text x="282" y="340" fill="#f2efe4" stroke="none" font-size="16">ad nutum</text>
+          <path d="M22 54h80M300 308h56"/>
+        </g>
+        <circle cx="330" cy="62" r="34" fill="#f4e4a0" opacity=".92"/><circle cx="345" cy="52" r="30" fill="#12261f"/>
+        <g fill="#f2efe4" opacity=".7"><circle cx="250" cy="30" r="2"/><circle cx="60" cy="110" r="1.6"/><circle cx="370" cy="150" r="1.8"/></g>
+        <g stroke="#f2efe4" stroke-width="2.4" stroke-linejoin="round">
+          <polygon points="112,66 162,150 98,162" fill="#2c5248"/><polygon points="288,66 238,150 302,162" fill="#23443b"/>
+          <polygon points="98,160 200,116 302,160 322,222 252,300 200,330 148,300 78,222" fill="#1b3a32"/>
+          <polygon points="200,116 200,330 148,300 78,222 98,160" fill="#2c5248" stroke="none" opacity=".55"/>
+          <polygon points="166,232 200,214 234,232 226,292 200,312 174,292" fill="#f2efe4" opacity=".9"/>
+        </g>
+        <ellipse cx="200" cy="294" rx="15" ry="10" fill="#0d1c17"/>
+        <path d="M188 314q12 8 24 0" stroke="#0d1c17" stroke-width="3" fill="none"/>
+        <g stroke="#f2efe4" stroke-width="4" fill="#0d1c17"><circle cx="160" cy="200" r="26"/><circle cx="240" cy="200" r="26"/></g>
+        <path d="M186 200h28" stroke="#f2efe4" stroke-width="4"/>
+        <circle cx="160" cy="202" r="8" fill="#ff6a52"/><circle cx="240" cy="202" r="8" fill="#ff6a52"/>
+        <circle cx="163" cy="199" r="2.5" fill="#fff"/><circle cx="243" cy="199" r="2.5" fill="#fff"/>
+        <polygon points="118,96 200,62 282,96 200,128" fill="#0d1c17" stroke="#f2efe4" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M150 112v20q50 22 100 0v-20" fill="#0d1c17" stroke="#f2efe4" stroke-width="2.4"/>
+        <path d="M200 96l58 10v42" stroke="#f4e4a0" stroke-width="3" fill="none"/><circle cx="258" cy="152" r="6" fill="#f4e4a0"/>
+      </svg>
+    </div>
+  </section>
+</main>
+
+<style>
+.rules{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto;border-top:2px dashed var(--line)}
+.rules h2{font-size:clamp(32px,4vw,44px);margin-bottom:16px}
+.roles4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:26px}
+.rc{background:var(--p1);border:2px solid var(--line);border-radius:16px;padding:16px}
+.rc h3{font-size:28px;margin-bottom:6px}.rc.w{border-color:var(--red)}.rc.w h3{color:var(--red)}
+.steps{display:grid;gap:10px;padding:0;margin:0;list-style:none;counter-reset:s;max-width:820px}
+.steps li{padding-inline-start:44px;position:relative}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;inset-inline-start:0;top:-2px;width:32px;height:32px;border-radius:50%;border:2px solid var(--chalk);display:grid;place-items:center;font-family:"Patrick Hand";font-size:20px}
+@media(max-width:900px){.roles4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.roles4{grid-template-columns:1fr}}
+</style>
+<section id="rules" class="rules">
+  <h2>Comment on joue</h2>
+  <div class="roles4">
+    <div class="rc w"><h3>2 Loups-garous</h3><p class="small">Ils voient la bonne réponse en secret. Ils poussent la classe vers une erreur sans se faire repérer. Ils gagnent quand il reste autant de loups que d’élèves (2 contre 2).</p></div>
+    <div class="rc"><h3>1 Voyante</h3><p class="small">Tous les 3 tours (tours 1, 4, 7…), elle découvre en secret le rôle d’un joueur.</p></div>
+    <div class="rc"><h3>1 Sorcier</h3><p class="small">Chaque tour, il choisit : bloquer un joueur (il ne répond pas et ne vote pas sur la question), ou recevoir un indice.</p></div>
+    <div class="rc"><h3>4 Élèves</h3><p class="small">Ils répondent juste, observent qui pousse vers l’erreur et éliminent les deux loups pour gagner, avec la voyante et le sorcier.</p></div>
+  </div>
+  <ol class="steps">
+    <li><b>La nuit :</b> la voyante et le sorcier utilisent leur pouvoir.</li>
+    <li><b>La question :</b> QCM, mot à trouver ou définition, uniquement sur le cours. Chacun écrit sa réponse.</li>
+    <li><b>Qui a écrit quoi :</b> toutes les réponses s’affichent avec le nom de leur auteur. On discute, puis on vote pour la réponse qu’on croit juste.</li>
+    <li><b>La correction :</b> si la réponse votée est fausse, on vote tout de suite pour éliminer quelqu’un. Si elle est juste, on vote après deux bonnes réponses d’affilée.</li>
+    <li><b>L’élimination :</b> le joueur le plus désigné est éliminé et son rôle révélé. En cas d’égalité, personne ne part.</li>
+  </ol>
+</section>
+
+<style>
+.game{max-width:1240px;margin:0 auto;padding:12px max(3vw,12px) 40px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0 14px;border-bottom:2px dashed var(--line)}
+.top .brand{font-family:"Patrick Hand";font-size:26px;margin-inline-end:auto}
+.pill{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.timer{height:6px;border-radius:6px;background:var(--line);margin:10px 0 0;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--moon);transition:width 1s linear}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;margin-top:18px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.stage{background:var(--p1);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,32px);min-height:380px}
+.stage h2{font-size:clamp(32px,4.4vw,48px);margin-bottom:10px}
+.tag{display:inline-block;font-size:13px;font-weight:800;color:var(--dim);margin-bottom:8px}
+.qtext{font-family:"Patrick Hand";font-size:clamp(26px,3.4vw,36px);line-height:1.15;margin:4px 0 18px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:600px){.opts{grid-template-columns:1fr}}
+.opt{text-align:start;min-height:56px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--p2);cursor:pointer;font-weight:600;display:flex;gap:10px;align-items:flex-start}
+.opt b{font-family:"Patrick Hand";font-size:22px;line-height:1}
+.opt.sel{border-color:var(--moon);background:#3a5c49;box-shadow:0 0 0 2px var(--moon) inset}
+.opt:disabled{cursor:default}
+.secret{border:2px dashed var(--red);border-radius:14px;padding:10px 14px;margin:0 0 16px;color:var(--chalk)}
+.secret b{color:var(--red)}.secret.h{border-color:var(--moon)}.secret.h b{color:var(--moon)}
+.info{border-radius:14px;padding:10px 14px;background:#12261f;margin:0 0 14px}
+.cands{display:grid;gap:10px}
+.cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--p2)}
+.cand.sel{border-color:var(--moon)}.cand.win{border-color:var(--ok)}
+.cand .t{font-weight:700;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:2px 10px;border-radius:999px;background:#12261f;border:1px solid var(--line);white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pbtn{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--p2);cursor:pointer;font-weight:800;padding:8px}
+.pbtn.sel{border-color:var(--red);background:#5a2d26}
+.stamp{display:inline-block;font-family:"Patrick Hand";font-size:clamp(44px,7vw,72px);padding:0 18px;border:5px solid currentColor;border-radius:14px;transform:rotate(-4deg);margin:4px 0 14px}
+.stamp.ok{color:var(--ok)}.stamp.ko{color:var(--red)}
+.big{font-family:"Patrick Hand";font-size:clamp(34px,5vw,56px);letter-spacing:.06em}
+.card{max-width:520px;border-radius:20px;padding:22px;background:#12261f;border:3px solid var(--chalk)}
+.card.w{border-color:var(--red)}.card h2{font-size:clamp(40px,6vw,60px)}.card.w h2{color:var(--red)}
+.side{display:grid;gap:16px}
+.box{background:var(--p1);border:2px solid var(--line);border-radius:18px;padding:14px}
+.box h3{font-size:24px;margin-bottom:8px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:#12261f}
+.plist .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist li.dead .nm{text-decoration:line-through;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--ok)}
+.mini{font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.mini.w{border-color:var(--red);color:var(--red)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--dim);max-height:260px;overflow:auto}
+.settings{display:grid;gap:10px;margin:16px 0}
+.settings label{display:flex;gap:8px;align-items:center;min-height:36px}
+.settings input[type=checkbox]{width:20px;height:20px;accent-color:var(--moon)}
+select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:#12261f;padding:6px 10px}
+.rolepanel{position:fixed;inset:0;background:rgba(8,18,14,.82);display:grid;place-items:center;z-index:40;padding:16px}
+</style>
+<main id="game" class="game" hidden>
+  <header class="top">
+    <span class="brand">Loup-Garou studieux</span>
+    <span class="pill" id="hCode"></span>
+    <span class="pill" id="hRound"></span>
+    <span class="pill" id="hTime"></span>
+    <button class="btn" id="bRole">Mon rôle</button>
+    <button class="btn" id="bSkip" hidden>Passer</button>
+    <button class="btn" id="bTake" hidden>Reprendre l’animation</button>
+    <button class="btn" id="bLeave">Quitter</button>
+  </header>
+  <div class="timer"><i id="tBar" style="width:0"></i></div>
+  <div class="layout">
+    <section class="stage" id="stage" aria-live="polite"></section>
+    <aside class="side">
+      <div class="box"><h3>La classe</h3><ul class="plist" id="plist"></ul></div>
+      <div class="box"><h3>Journal</h3><ul class="log" id="log"></ul></div>
+    </aside>
+  </div>
+</main>
+<div id="rolePanel" class="rolepanel" hidden></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* Banque de questions — uniquement le contenu des cours (pas d'exercices ni de cas).
+   t:'q' = QCM (o: options, a: index juste) · t:'m' = trouver le mot (a: réponses acceptées, r: réponse affichée)
+   t:'d' = dire ce que le mot veut dire (kw: groupes de mots-clés, n: nb de groupes à trouver, r: définition) */
+const COURS={formes:'Formes juridiques',ei:'EI et micro-entreprise',social:'Régimes sociaux',patri:'Protection du patrimoine',dirig:'Dirigeant et mandats',fisc:'Régimes fiscaux'};
+const Q=[
+/* ---------- FORMES JURIDIQUES ---------- */
+{c:'formes',t:'q',q:'La micro-entreprise, c’est…',o:['Une société unipersonnelle','Un régime simplifié de l’entreprise individuelle','Une variante de la SASU','Un statut réservé aux artisans'],a:1,h:'Le cours insiste : ce n’est pas une société.',e:'La micro-entreprise n’est pas une société : c’est un régime fiscal et social simplifié de l’EI.'},
+{c:'formes',t:'q',q:'Combien d’associés peut compter une SARL ?',o:['1 seul','De 2 à 100','De 2 à 10','Au moins 7'],a:1,h:'Il y a un plafond, et il est à trois chiffres.',e:'SARL : de 2 à 100 associés.'},
+{c:'formes',t:'q',q:'Dans une SAS ou une SASU, quelle part des apports en numéraire doit être libérée à la création ?',o:['20 %','50 %','75 %','100 %'],a:1,h:'C’est plus que pour une SARL.',e:'SAS, SASU et SA : au moins 50 % du numéraire libéré à la constitution.'},
+{c:'formes',t:'q',q:'Dans une EURL ou une SARL, quelle part des apports en numéraire doit être libérée à la création ?',o:['10 %','20 %','50 %','100 %'],a:1,h:'Un cinquième.',e:'EURL et SARL : au moins 20 % du numéraire libéré à la création.'},
+{c:'formes',t:'q',q:'Quel est le capital minimum d’une SA ?',o:['Libre, sans minimum','7 500 €','37 000 €','1 €'],a:2,h:'C’est la forme au coût de constitution le plus élevé.',e:'La SA exige 37 000 € de capital minimum.'},
+{c:'formes',t:'m',q:'Quelle forme de société (sigle) impose aux associés une responsabilité indéfinie et solidaire ?',a:['snc','societe nom collectif'],r:'SNC (société en nom collectif)',h:'Ses associés sont commerçants. Trois lettres.',e:'Dans la SNC, les associés répondent des dettes sur tout leur patrimoine, solidairement.'},
+{c:'formes',t:'q',q:'Quel est le régime fiscal de principe d’une SASU ?',o:['L’impôt sur le revenu','L’impôt sur les sociétés','Le régime micro','Les bénéfices agricoles'],a:1,h:'La société paie elle-même l’impôt sur son bénéfice.',e:'SASU : IS par défaut, option IR temporaire possible sous conditions.'},
+{c:'formes',t:'q',q:'Quel est le régime social du président rémunéré d’une SAS ?',o:['Travailleur non salarié (TNS)','Assimilé salarié','Régime agricole (MSA)','Aucun régime'],a:1,h:'Il est rattaché au régime général, comme un salarié.',e:'Président de SAS/SASU rémunéré = assimilé salarié.'},
+{c:'formes',t:'q',q:'Le gérant associé unique d’une EURL relève de quel régime social ?',o:['Assimilé salarié','Travailleur non salarié (TNS)','Régime agricole','Il n’a pas de protection sociale'],a:1,h:'Comme l’entrepreneur individuel.',e:'Gérant associé unique d’EURL = TNS.'},
+{c:'formes',t:'q',q:'Combien d’associés dans un GAEC ?',o:['De 1 à 10','De 2 à 10','De 2 à 100','Au moins 7'],a:1,h:'C’est une exploitation agricole commune : il faut être plusieurs.',e:'GAEC : de 2 à 10 associés.'},
+{c:'formes',t:'q',q:'Quel est le capital minimum d’une EARL ?',o:['37 000 €','7 500 €','Libre','1 000 €'],a:1,h:'C’est 5 fois moins que la SA.',e:'EARL : 7 500 € minimum.'},
+{c:'formes',t:'q',q:'Dans quelle forme la cession des actions est-elle généralement libre, selon les statuts ?',o:['SARL','SNC','SAS','GAEC'],a:2,h:'La forme réputée pour sa grande liberté statutaire.',e:'SAS/SASU : cession d’actions généralement libre, selon les statuts.'},
+{c:'formes',t:'q',q:'Dans une SNC, la cession des parts nécessite en principe…',o:['L’accord de la majorité','L’unanimité des associés','Aucune autorisation','L’accord du tribunal'],a:1,h:'Tout le monde doit être d’accord.',e:'SNC : unanimité des associés en principe.'},
+{c:'formes',t:'m',q:'Quel document peut compléter les statuts entre associés, sans les remplacer ?',a:['pacte associes','pacte','pacte actionnaires','pacte associe'],r:'Le pacte d’associés',h:'Un « accord » entre associés, en un mot qui commence par P.',e:'Le pacte d’associés complète les statuts (rôles, apports, sorties…) sans les remplacer.'},
+{c:'formes',t:'m',q:'Par quel guichet en ligne passent les formalités de création d’entreprise ?',a:['guichet unique','guichet unique formalites','guichet unique formalites entreprises','inpi'],r:'Le Guichet unique des formalités des entreprises (INPI)',h:'Il n’y en a qu’un seul…',e:'Les formalités se font via le Guichet unique des formalités des entreprises.'},
+{c:'formes',t:'d',q:'Que veut dire « personnalité morale » ?',kw:[['personne','entite','sujet de droit'],['distinct','propre','separe','autonome','different'],['patrimoine','droit','obligation','contrat','juridique']],n:2,r:'La société est une personne juridique distincte de ses associés : elle a son propre patrimoine, ses droits et ses obligations.',h:'Pense à ce qui sépare une société de la personne de ses associés.',e:'L’EI n’en a pas ; EURL, SASU, SARL, SAS… en ont une.'},
+{c:'formes',t:'q',q:'Quelle forme offre la plus grande souplesse statutaire ?',o:['SARL','EURL','SAS','SNC'],a:2,h:'Les statuts y sont très libres, mais à rédiger avec soin.',e:'SAS/SASU : grande liberté statutaire.'},
+{c:'formes',t:'q',q:'Le gérant minoritaire ou égalitaire rémunéré d’une SARL est…',o:['TNS','Assimilé salarié','Affilié à la MSA','Sans protection sociale'],a:1,h:'Ce n’est pas le même régime que le gérant majoritaire.',e:'SARL : gérant majoritaire = TNS ; minoritaire ou égalitaire rémunéré = assimilé salarié.'},
+{c:'formes',t:'q',q:'Une SA cotée doit compter au moins combien d’actionnaires ?',o:['2','5','7','100'],a:2,h:'Non cotée, c’est 2.',e:'SA : 2 actionnaires minimum, 7 si elle est cotée.'},
+{c:'formes',t:'q',q:'Un micro-entrepreneur peut-il opter pour l’impôt sur les sociétés ?',o:['Oui, à tout moment','Non','Oui, après deux ans','Oui, s’il dépasse 77 700 €'],a:1,h:'L’EI peut opter pour l’IS selon son régime… mais pas en micro.',e:'EI : option IS possible selon le régime ; en micro, non.'},
+{c:'formes',t:'d',q:'Que veut dire « apport en industrie » ?',kw:[['savoir','travail','competence','connaissance','talent','service','technique','activite']],n:1,r:'Apporter son travail, son savoir-faire ou ses compétences à la société (et non de l’argent ou un bien). Il n’entre pas dans le capital.',h:'Ce n’est ni de l’argent, ni un bien matériel.',e:'Les apports en industrie sont « hors capital ».'},
+{c:'formes',t:'q',q:'Selon le cours, laquelle de ces affirmations est vraie ?',o:['Le chiffre d’affaires, c’est le revenu de l’entrepreneur','Le chiffre d’affaires n’est pas le revenu : il faut retirer achats, frais et cotisations','Le revenu est toujours égal à 50 % du chiffre d’affaires','Le chiffre d’affaires ne compte que pour la TVA'],a:1,h:'Une des « 4 idées essentielles » du guide.',e:'Le CA n’est pas le revenu : il faut regarder les achats, frais, investissements et cotisations.'},
+{c:'formes',t:'q',q:'La franchise en base de TVA dépend-elle de la forme juridique ?',o:['Oui, elle est réservée à l’EI','Non, elle est indépendante de la forme juridique','Oui, seulement en SAS','Oui, seulement pour les sociétés'],a:1,h:'Le guide dit de ne pas confondre ces sujets.',e:'La franchise en base de TVA est indépendante de la forme juridique.'},
+{c:'formes',t:'q',q:'Une SASU peut évoluer en…',o:['SARL','SAS','SNC','EARL'],a:1,h:'On garde la même famille, on ajoute des associés.',e:'Une SASU accueille des associés et devient une SAS (comme l’EURL devient une SARL).'},
+{c:'formes',t:'m',q:'Quelle forme de société (sigle) est réservée aux professions libérales réglementées, avec responsabilité personnelle pour ses actes professionnels ?',a:['scp','societe civile professionnelle'],r:'SCP (société civile professionnelle)',h:'Société civile… professionnelle.',e:'La SCP accueille les professions libérales réglementées.'},
+
+/* ---------- EI ET MICRO-ENTREPRISE ---------- */
+{c:'ei',t:'q',q:'L’entreprise individuelle (EI) a-t-elle une personnalité morale ?',o:['Oui','Non','Seulement au régime réel','Seulement si elle opte pour l’IS'],a:1,h:'L’entrepreneur et son entreprise ne font qu’une seule personne.',e:'L’EI n’est pas une société et n’a pas de personnalité morale.'},
+{c:'ei',t:'q',q:'Quelle loi a séparé le patrimoine professionnel et le patrimoine personnel de l’entrepreneur individuel ?',o:['Loi du 4 août 2008','Loi du 15 juin 2010','Loi du 14 février 2022','Loi du 1er janvier 2020'],a:2,h:'Entrée en vigueur en mai 2022.',e:'La loi du 14 février 2022 (en vigueur en mai 2022).'},
+{c:'ei',t:'q',q:'Seuil de CA HT de la micro-entreprise pour l’achat-revente et la fourniture de logement ?',o:['77 700 €','188 700 €','42 500 €','250 000 €'],a:1,h:'C’est le seuil le plus élevé des deux.',e:'188 700 € pour la vente et le logement, 77 700 € pour les services.'},
+{c:'ei',t:'q',q:'Seuil de CA HT de la micro-entreprise pour les prestations de services ?',o:['77 700 €','188 700 €','50 000 €','36 800 €'],a:0,h:'C’est le plus petit des deux seuils.',e:'77 700 € pour les prestations de services (BIC ou BNC).'},
+{c:'ei',t:'q',q:'Que se passe-t-il si un micro-entrepreneur dépasse les seuils deux années de suite ?',o:['Rien','Il bascule de plein droit au régime réel','Son entreprise est fermée','Il paie une amende'],a:1,h:'Il change de régime d’imposition.',e:'Dépassement deux années de suite = passage de plein droit au régime réel.'},
+{c:'ei',t:'q',q:'Taux des cotisations micro-sociales pour l’achat-revente ?',o:['12,3 %','21,2 %','23,1 %','45 %'],a:0,h:'C’est le taux le plus bas.',e:'12,3 % achat-revente · 21,2 % services BIC · 23,1 % BNC.'},
+{c:'ei',t:'q',q:'Taux des cotisations micro-sociales pour les prestations de services commerciales ou artisanales (BIC) ?',o:['12,3 %','21,2 %','23,1 %','26 %'],a:1,h:'C’est le taux du milieu.',e:'12,3 % achat-revente · 21,2 % services BIC · 23,1 % BNC.'},
+{c:'ei',t:'q',q:'Taux des cotisations micro-sociales pour les activités libérales (BNC) ?',o:['12,3 %','21,2 %','23,1 %','34 %'],a:2,h:'C’est le taux le plus haut des trois.',e:'12,3 % achat-revente · 21,2 % services BIC · 23,1 % BNC.'},
+{c:'ei',t:'q',q:'En micro-entreprise, si le chiffre d’affaires est nul, les cotisations sont…',o:['Des cotisations minimales','Égales à zéro','Un forfait de 1 000 €','Régularisées l’année suivante'],a:1,h:'Les cotisations sont un pourcentage du CA encaissé.',e:'Pas de CA = pas de cotisations en micro.'},
+{c:'ei',t:'q',q:'En EI au régime réel, si le bénéfice est nul…',o:['Aucune cotisation n’est due','Des cotisations minimales restent obligatoires','L’entreprise est radiée','Les cotisations sont remboursées'],a:1,h:'C’est la grande différence avec la micro.',e:'Au réel, des cotisations minimales (invalidité-décès, retraite…) restent dues.'},
+{c:'ei',t:'m',q:'Sigle de l’allocation chômage restreinte ouverte aux travailleurs indépendants ?',a:['ati','allocation travailleurs independants'],r:'ATI (allocation des travailleurs indépendants)',h:'Allocation des Travailleurs… Indépendants.',e:'L’entrepreneur individuel ne cotise pas au chômage, sauf ce dispositif restreint.'},
+{c:'ei',t:'m',q:'En EI au régime réel, sur quoi sont calculées les cotisations (deux mots) ?',a:['benefice net','benefice','revenu professionnel','resultat'],r:'Le bénéfice net (ou revenu professionnel)',h:'CA moins charges réelles.',e:'Au réel : CA − charges réelles = bénéfice net, base des cotisations.'},
+{c:'ei',t:'q',q:'En EI au réel, les cotisations représentent en moyenne…',o:['12 à 23 % du CA','40 à 45 % du bénéfice net','75 à 80 % du revenu net','10 % du CA'],a:1,h:'Comme pour les autres TNS.',e:'Environ 40 à 45 % du bénéfice net.'},
+{c:'ei',t:'m',q:'Sur quel plafond (sigle) sont indexés les barèmes de cotisations au régime réel ?',a:['pass','plafond annuel securite sociale'],r:'PASS (plafond annuel de la Sécurité sociale)',h:'Plafond Annuel de la Sécurité Sociale.',e:'Au réel, on cotise ligne par ligne selon des tranches indexées sur le PASS.'},
+{c:'ei',t:'d',q:'Que veut dire « versement libératoire » ?',kw:[['impot','ir'],['chiffre','ca','pourcentage','taux','encaiss','cotisation','meme temps','directement']],n:2,r:'Une option qui permet de payer l’impôt sur le revenu directement, en pourcentage du chiffre d’affaires, en même temps que les cotisations.',h:'Il « libère » de quelque chose à la fin de l’année…',e:'1 % achat-vente, 1,7 % services BIC, 2,2 % BNC.'},
+{c:'ei',t:'q',q:'Quelles obligations comptables pour un micro-entrepreneur ?',o:['Une comptabilité complète avec bilan','Un livre des recettes (+ registre des achats pour la vente) et un compte bancaire dédié','Un bilan certifié par un commissaire aux comptes','Aucune'],a:1,h:'C’est très allégé, mais pas rien.',e:'Livre des recettes, registre des achats si vente, compte bancaire dédié.'},
+{c:'ei',t:'q',q:'En EI au réel, pendant les deux premières années, l’Urssaf calcule les cotisations…',o:['Sur le CA réel','Sur une base minimale provisoire, puis régularise','Sur le bénéfice de l’année précédente','Elle n’en demande pas'],a:1,h:'Elle ne connaît pas encore les revenus.',e:'Base forfaitaire provisoire, puis régularisation une fois le vrai bénéfice connu.'},
+{c:'ei',t:'d',q:'Que veut dire « abattement forfaitaire » en micro-entreprise ?',kw:[['pourcentage','forfait','fixe','taux','%'],['chiffre','ca','frais','charge','depense','benefice']],n:2,r:'Un pourcentage fixe retiré du chiffre d’affaires pour représenter les frais, peu importe les frais réels : ce qui reste est le bénéfice imposable.',h:'Les vrais frais ne sont pas déduits : on prend un pourcentage.',e:'71 % achat-vente, 50 % services BIC, 34 % BNC.'},
+{c:'ei',t:'q',q:'Laquelle de ces limites concerne la micro-entreprise ?',o:['Elle impose un capital minimum','Les charges réelles ne sont pas déduites','Elle oblige à avoir deux associés','Elle interdit la franchise de TVA'],a:1,h:'Regarde la colonne « Limites » du tableau.',e:'Limites : pas d’associé possible, plafonds de CA, non-déduction des charges réelles.'},
+
+/* ---------- RÉGIMES SOCIAUX ---------- */
+{c:'social',t:'m',q:'Sigle du régime de sécurité sociale des travailleurs indépendants ?',a:['ssi','securite sociale independants'],r:'SSI (Sécurité sociale des indépendants)',h:'Sécurité Sociale des…',e:'Intégrée au régime général depuis le 1er janvier 2020.'},
+{c:'social',t:'q',q:'Depuis quand la Sécurité sociale des indépendants est-elle intégrée au régime général ?',o:['1er janvier 2018','1er janvier 2020','Juillet 2006','Mai 2022'],a:1,h:'Après une phase transitoire de 2 ans.',e:'Le RSI a été supprimé au 1er janvier 2018, intégration complète au 1er janvier 2020.'},
+{c:'social',t:'m',q:'Sigle de l’ancien régime social des indépendants, créé en 2006 et supprimé en 2018 ?',a:['rsi','regime social independants'],r:'RSI (Régime social des indépendants)',h:'Régime Social des…',e:'RSI : juillet 2006 → 1er janvier 2018.'},
+{c:'social',t:'q',q:'Un gérant de SARL est majoritaire s’il détient au minimum…',o:['50 % des parts','50 % + 1 part','75 % des parts','33 % des parts'],a:1,h:'Plus de la moitié, même d’une seule part.',e:'Majoritaire = au moins 50 % + 1 part.'},
+{c:'social',t:'q',q:'Pour savoir si un gérant de SARL est majoritaire, on additionne les parts…',o:['Du gérant seulement','Du gérant, de son conjoint, de ses enfants mineurs et des cogérants','Du gérant et de ses enfants majeurs','Du gérant et des salariés'],a:1,h:'La famille proche compte, quel que soit le régime matrimonial.',e:'Gérant + conjoint + enfants mineurs + cogérants.'},
+{c:'social',t:'q',q:'Taux global des cotisations d’un travailleur non salarié (TNS) ?',o:['12 à 23 %','38 à 45 %','75 à 80 %','10 %'],a:1,h:'Moins que l’assimilé salarié.',e:'TNS : environ 38 à 45 % du revenu professionnel.'},
+{c:'social',t:'q',q:'Taux des cotisations d’un assimilé salarié ?',o:['12 à 23 % du CA','38 à 45 % du revenu','75 à 80 % du revenu net','26 %'],a:2,h:'C’est nettement plus cher que le TNS.',e:'Assimilé salarié : 75 à 80 % du revenu net.'},
+{c:'social',t:'q',q:'Qu’est-ce que l’assimilé salarié n’a PAS ?',o:['La retraite','L’assurance maladie','L’assurance chômage','La couverture accident du travail'],a:2,h:'Il ne cotise pas à France Travail (ex-Pôle emploi).',e:'Pas d’assurance chômage : en cas de perte du mandat, pas d’indemnisation.'},
+{c:'social',t:'q',q:'Quel abattement forfaitaire s’applique sur l’assiette sociale unifiée des TNS ?',o:['10 %','26 %','50 %','71 %'],a:1,h:'Un peu plus d’un quart.',e:'Abattement forfaitaire unique de 26 % sur le revenu professionnel.'},
+{c:'social',t:'m',q:'Quel organisme (sigle) gère la protection sociale du régime agricole ?',a:['msa','mutualite sociale agricole'],r:'MSA (Mutualité sociale agricole)',h:'Mutualité Sociale…',e:'La MSA collecte les cotisations et verse les prestations agricoles.'},
+{c:'social',t:'q',q:'Combien de temps au maximum peut-on être conjoint collaborateur ?',o:['2 ans','5 ans','10 ans','Sans limite'],a:1,h:'Après, il faut devenir salarié ou associé.',e:'5 ans maximum sur l’ensemble de la carrière.'},
+{c:'social',t:'q',q:'Le conjoint collaborateur…',o:['Est rémunéré par un salaire','Travaille sans rémunération et sans détenir de parts','Détient des parts sociales','A forcément un contrat de travail'],a:1,h:'Ni salaire, ni parts.',e:'Conjoint collaborateur : ni rémunéré, ni associé, rattaché au régime du chef d’entreprise.'},
+{c:'social',t:'m',q:'Comment s’appelle le statut du conjoint titulaire d’un contrat de travail dans l’entreprise ?',a:['conjoint salarie','salarie'],r:'Conjoint salarié',h:'Il touche un salaire.',e:'Il est affilié au régime général comme un salarié classique.'},
+{c:'social',t:'m',q:'Comment s’appelle le statut du conjoint qui détient des parts de la société ?',a:['conjoint associe','associe'],r:'Conjoint associé',h:'Il a des parts, donc il est…',e:'Il a un pouvoir de décision et droit aux bénéfices.'},
+{c:'social',t:'d',q:'Que veut dire « assimilé salarié » ?',kw:[['dirigeant','president','gerant','mandataire','chef'],['regime general','salarie','meme droit','securite sociale']],n:2,r:'Un dirigeant de société (président de SAS, gérant minoritaire…) rattaché au régime général comme un salarié, mais sans l’assurance chômage.',h:'Il n’est pas salarié… mais il est traité comme tel.',e:'Mêmes droits que les salariés, sauf le chômage.'},
+{c:'social',t:'q',q:'Le gérant NON associé d’une EURL est…',o:['TNS','Assimilé salarié','Affilié à la MSA','Conjoint collaborateur'],a:1,h:'Ce n’est pas le cas du gérant associé unique.',e:'Gérant non associé d’EURL = assimilé salarié.'},
+{c:'social',t:'q',q:'Des cogérants de SARL détiennent ensemble plus de 50 % des parts. Leur régime ?',o:['Tous assimilés salariés','Tous TNS','Chacun selon ses propres parts','Régime agricole'],a:1,h:'On additionne les parts de tous les cogérants.',e:'Ensemble > 50 % : ils basculent tous sous le régime des indépendants.'},
+{c:'social',t:'q',q:'La rémunération d’un dirigeant assimilé salarié bénéficie-t-elle de la réduction Fillon ?',o:['Oui','Non','Seulement la première année','Seulement en SARL'],a:1,h:'C’est une des « limites » du statut.',e:'Pas de réduction Fillon (allègement de cotisations patronales) pour le dirigeant.'},
+{c:'social',t:'q',q:'Pour son impôt, l’assimilé salarié profite de…',o:['L’abattement de 10 % ou des frais réels','L’abattement de 26 %','L’abattement de 50 %','Aucun abattement'],a:0,h:'Comme tous les salariés.',e:'Abattement forfaitaire de 10 % ou déduction des frais réels.'},
+{c:'social',t:'q',q:'En quelle année le régime agricole a-t-il commencé, avec la retraite ?',o:['1952','1961','1966','2020'],a:0,h:'Puis la maladie en 1961 et les accidents du travail en 1966.',e:'1952 retraite · 1961 maladie, maternité, invalidité · 1966 accidents du travail.'},
+{c:'social',t:'d',q:'Que veut dire « TNS » ?',kw:[['non salarie','independant']],n:1,r:'Travailleur non salarié : un indépendant (entrepreneur individuel, gérant majoritaire de SARL…) affilié à la Sécurité sociale des indépendants.',h:'Développe le sigle.',e:'Cotisations de 38 à 45 %, pas d’assurance chômage.'},
+{c:'social',t:'q',q:'Comment l’affiliation à la Sécurité sociale des indépendants se fait-elle ?',o:['Sur demande écrite à l’Urssaf','Automatiquement, à la déclaration de début d’activité','Après un an d’activité','Par le tribunal de commerce'],a:1,h:'Il n’y a rien à demander.',e:'Automatique lors de la déclaration de début d’activité (Guichet unique).'},
+
+/* ---------- PROTECTION DU PATRIMOINE ---------- */
+{c:'patri',t:'q',q:'Quel est le régime matrimonial légal (par défaut) ?',o:['La séparation de biens','La communauté réduite aux acquêts','La participation aux acquêts','La communauté universelle'],a:1,h:'Le cours le juge inadapté pour protéger la famille.',e:'Communauté réduite aux acquêts : les dettes pro peuvent être poursuivies sur les biens communs.'},
+{c:'patri',t:'q',q:'Quel régime matrimonial protège le mieux le patrimoine familial ?',o:['Communauté réduite aux acquêts','Séparation de biens','Communauté universelle','Aucun'],a:1,h:'Il n’y a pas de masse commune.',e:'Séparation de biens : chaque époux reste seul tenu de ses dettes (art. 1536).'},
+{c:'patri',t:'q',q:'Pendant le mariage, la participation aux acquêts fonctionne comme…',o:['Une communauté','Une séparation de biens','Une fiducie','Une SNC'],a:1,h:'Elle ne devient « communautaire » qu’à la liquidation.',e:'Comme une séparation de biens pendant le mariage, partage des richesses à la fin.'},
+{c:'patri',t:'m',q:'Quel mécanisme, introduit en 2007, transfère des biens à un gestionnaire au profit d’un bénéficiaire ?',a:['fiducie','fiducie gestion'],r:'La fiducie',h:'Le mot vient de « confiance » en latin.',e:'Fiducie : transfert de biens dans un patrimoine d’affectation géré par un fiduciaire.'},
+{c:'patri',t:'q',q:'Quelles sont les trois parties à la fiducie ?',o:['Vendeur, acheteur, notaire','Constituant, fiduciaire, bénéficiaire','Créancier, débiteur, garant','Associé, gérant, conjoint'],a:1,h:'Celui qui donne, celui qui gère, celui qui reçoit.',e:'Constituant, fiduciaire, bénéficiaire.'},
+{c:'patri',t:'q',q:'Qui n’est PAS partie au contrat de fiducie ?',o:['Le constituant','Le fiduciaire','Le bénéficiaire','Tous sont parties'],a:2,h:'Le contrat ne se conclut qu’entre deux personnes.',e:'Le contrat est conclu entre le constituant et le fiduciaire.'},
+{c:'patri',t:'q',q:'Dans quel délai le contrat de fiducie doit-il être enregistré ?',o:['8 jours','1 mois','3 mois','1 an'],a:1,h:'Un peu plus de 4 semaines.',e:'Signé et enregistré dans le délai d’un mois.'},
+{c:'patri',t:'m',q:'Dans une fiducie, comment s’appelle celui qui reçoit et gère les biens ?',a:['fiduciaire'],r:'Le fiduciaire',h:'Il a le même début que « fiducie ».',e:'Le fiduciaire gère les biens et réalise l’objectif de la fiducie.'},
+{c:'patri',t:'m',q:'Dans une fiducie, comment s’appelle celui qui se dessaisit de ses biens ?',a:['constituant'],r:'Le constituant',h:'Il « constitue » la fiducie.',e:'Le constituant transfère ses biens ou droits au fiduciaire.'},
+{c:'patri',t:'d',q:'Que veut dire « déclaration d’insaisissabilité » ?',kw:[['residence','habitation','maison','logement','immobil','foncier','bien'],['creancier','saisi','protege','abri']],n:2,r:'Un acte qui permettait à l’entrepreneur individuel de rendre sa résidence principale (puis ses biens fonciers non professionnels) insaisissable par ses créanciers professionnels.',h:'« In-saisissable » : qu’on ne peut pas…',e:'Outil le plus utilisé avant la loi de 2022.'},
+{c:'patri',t:'m',q:'Sigle de l’entreprise individuelle à responsabilité limitée, créée en 2010 ?',a:['eirl','entreprise individuelle responsabilite limitee'],r:'EIRL',h:'Comme EI, avec deux lettres de plus.',e:'L’EIRL permettait de constituer un patrimoine d’affectation sans créer de société.'},
+{c:'patri',t:'q',q:'Quelle loi a élargi l’insaisissabilité à tout bien foncier non affecté à l’usage professionnel ?',o:['Loi de modernisation de l’économie du 4 août 2008','Loi du 15 juin 2010','Loi du 14 février 2022','Loi de 2007 sur la fiducie'],a:0,h:'La « LME ».',e:'La LME du 4 août 2008.'},
+{c:'patri',t:'q',q:'Quelle forme de société ne limite PAS la responsabilité aux apports ?',o:['SARL','SAS','SNC','SA'],a:2,h:'Ses associés sont tenus indéfiniment et solidairement.',e:'Toutes les sociétés à personnalité morale limitent la responsabilité, sauf la SNC.'},
+{c:'patri',t:'q',q:'Lequel de ces biens fait partie du patrimoine professionnel de l’entrepreneur individuel ?',o:['Toute sa résidence principale','Son épargne personnelle','Son fonds de commerce et son matériel','Les biens de son conjoint'],a:2,h:'Ce qui sert à l’activité.',e:'Fonds de commerce, matériel, marques, comptes bancaires dédiés, partie pro de la résidence…'},
+{c:'patri',t:'q',q:'L’entrepreneur individuel peut renoncer à la séparation de ses patrimoines…',o:['Jamais','Sur demande écrite d’un créancier','Automatiquement en cas de dette','Sur décision du tribunal'],a:1,h:'C’est un créancier qui le demande.',e:'Renonciation possible sur demande écrite d’un créancier.'},
+{c:'patri',t:'d',q:'Que veut dire « patrimoine d’affectation » ?',kw:[['bien','masse','ensemble','patrimoine','droit'],['dedie','affecte','reserve','separe','activite','professionnel','but','objectif']],n:2,r:'Un ensemble de biens mis à part et réservé à un usage précis (par exemple l’activité professionnelle), séparé du reste du patrimoine.',h:'« Affecter » un bien, c’est le réserver à un usage.',e:'On le retrouve dans l’EIRL et la fiducie.'},
+{c:'patri',t:'q',q:'En communauté, les dettes contractées pendant le mariage peuvent être poursuivies sur…',o:['Les seuls biens propres du conjoint','Les biens communs','Aucun bien','Les biens de la belle-famille'],a:1,h:'Article 1413 du Code civil.',e:'Les créanciers peuvent saisir les biens communs (le salaire du conjoint, par exemple).'},
+{c:'patri',t:'q',q:'Quel type de fiducie est le plus utilisé ?',o:['La fiducie légale','La fiducie conventionnelle','La fiducie judiciaire','La fiducie familiale'],a:1,h:'Celle encadrée par un contrat.',e:'Il existe la fiducie légale et la conventionnelle ; la conventionnelle domine.'},
+{c:'patri',t:'q',q:'En l’absence de bénéficiaire, à la fin de la fiducie, les biens…',o:['Reviennent à l’État','Reviennent de plein droit au constituant','Restent au fiduciaire','Sont vendus aux enchères'],a:1,h:'Ils retournent à celui qui les a donnés.',e:'Sans bénéficiaire, le patrimoine affecté revient au constituant.'},
+
+/* ---------- DIRIGEANT ET MANDATS ---------- */
+{c:'dirig',t:'q',q:'Le droit français donne-t-il une définition légale du dirigeant ?',o:['Oui, dans le Code civil','Non','Oui, dans le Code du travail','Seulement pour les SA'],a:1,h:'C’est plutôt une fonction qu’un statut.',e:'Il n’y a pas de statut juridique du dirigeant : c’est une fonction.'},
+{c:'dirig',t:'q',q:'Quelles sont les trois catégories de dirigeants ?',o:['Dirigeants de droit, de fait et cadres dirigeants','Présidents, gérants et salariés','Majoritaires, minoritaires et égalitaires','Associés, actionnaires et conjoints'],a:0,h:'L’un est nommé officiellement, l’autre agit sans titre…',e:'Dirigeants de droit, de fait, et cadres dirigeants.'},
+{c:'dirig',t:'m',q:'Comment s’appelle la révocation d’un mandataire social sans motif ni préavis (expression latine) ?',a:['ad nutum','revocation ad nutum','adnutum'],r:'Ad nutum',h:'Deux mots latins, le premier fait deux lettres.',e:'Pas de licenciement ni de rupture conventionnelle : une révocation ad nutum.'},
+{c:'dirig',t:'q',q:'Les litiges entre un mandataire social et sa société relèvent…',o:['Du conseil des prud’hommes','Du tribunal judiciaire ou de commerce','Du tribunal administratif','De l’inspection du travail'],a:1,h:'Ce n’est pas le juge du droit du travail.',e:'Tribunal judiciaire ou de commerce selon la forme de la société.'},
+{c:'dirig',t:'q',q:'Un mandataire social a-t-il droit aux congés payés et au SMIC ?',o:['Oui, toujours','Non, sauf s’il cumule avec un contrat de travail','Oui, seulement en SARL','Seulement s’il est majoritaire'],a:1,h:'Il ne relève pas du droit du travail… sauf exception.',e:'Pas de droit du travail, sauf cumul régulier avec un contrat de travail.'},
+{c:'dirig',t:'q',q:'Quand le cumul mandat social + contrat de travail est-il possible ?',o:['Quand il détient plus de 50 % des parts','Quand il exerce des fonctions techniques distinctes, en état de subordination','Quand la société a plus de 10 salariés','Jamais'],a:1,h:'Deux conditions : des fonctions à part, et un lien de…',e:'Fonctions techniques distinctes + lien de subordination envers la société.'},
+{c:'dirig',t:'q',q:'Combien de mandats simultanés au maximum dans des SA ayant leur siège en France, pour une personne physique ?',o:['3','5','7','Illimité'],a:1,h:'Les doigts d’une main.',e:'Article L225-94-5 du Code de commerce : 5 mandats maximum.'},
+{c:'dirig',t:'q',q:'La limitation du cumul des mandats vise…',o:['Les personnes morales','Les personnes physiques','Les associés de SNC','Les salariés'],a:1,h:'Le but : que chacun consacre assez de temps à ses mandats.',e:'L’encadrement strict concerne les personnes physiques, pas les personnes morales.'},
+{c:'dirig',t:'q',q:'Le cumul de mandats dans les SAS est…',o:['Limité à 5','Non réglementé','Interdit','Limité à 3'],a:1,h:'Aucun texte ne l’encadre.',e:'Aucun texte pour les SAS, SNC, SARL ou commandites.'},
+{c:'dirig',t:'q',q:'Combien d’éléments doivent être réunis pour avoir le statut de cadre dirigeant ?',o:['2','3','4','5'],a:2,h:'Responsabilités, décision autonome, rémunération élevée, et…',e:'4 critères cumulés, dont la participation active à la direction (Cass. soc. 31/01/2012).'},
+{c:'dirig',t:'d',q:'Que veut dire « mandataire social » ?',kw:[['represent','dirig','gere','gerant','president','administr','pouvoir'],['societe','entreprise','nom']],n:2,r:'La personne nommée pour diriger et représenter la société (gérant, président, directoire…).',h:'Il a reçu un « mandat » de la société.',e:'Gérant de SARL/SNC, président de SAS, président du conseil d’administration de SA…'},
+{c:'dirig',t:'d',q:'Que veut dire « cadre dirigeant » ?',kw:[['responsabilit','autonom','independ','decision','emploi du temps'],['remuneration','salaire','direction','paye','eleve','cadre','salarie']],n:2,r:'Un salarié avec de grandes responsabilités, qui organise librement son temps, décide de façon autonome, est parmi les mieux payés et participe à la direction.',h:'C’est un salarié… mais très haut placé.',e:'Il échappe aux règles sur la durée du travail.'},
+{c:'dirig',t:'q',q:'Dans une SNC ou une SARL, les mandataires sociaux sont…',o:['Le ou les gérants','Le président','Le directoire','Le conseil de surveillance'],a:0,h:'Pas de président dans ces formes.',e:'SNC/SARL : gérants · SAS : président · SA : président du CA ou directoire.'},
+{c:'dirig',t:'q',q:'Les cadres dirigeants sont-ils soumis aux règles sur la durée du travail ?',o:['Oui','Non','Seulement pour les jours fériés','Seulement s’ils sont associés'],a:1,h:'Ils organisent leur temps de façon très indépendante.',e:'Ni durée du travail, ni repos, ni jours fériés (Cass. soc. 13/01/2009).'},
+{c:'dirig',t:'m',q:'Quel juge NE tranche PAS les litiges d’un mandataire social avec sa société ?',a:['prud hommes','conseil prud hommes','prudhommes','cph','prud homme'],r:'Le conseil de prud’hommes',h:'C’est le juge des contrats de travail.',e:'Les mandataires vont devant le tribunal judiciaire ou de commerce.'},
+
+/* ---------- RÉGIMES FISCAUX ---------- */
+{c:'fisc',t:'q',q:'L’impôt sur le revenu est un impôt…',o:['Proportionnel','Progressif','Forfaitaire','Indirect'],a:1,h:'Il applique un barème par tranches.',e:'IR : personnel, général, direct et progressif.'},
+{c:'fisc',t:'q',q:'L’impôt sur les sociétés est un impôt…',o:['Progressif','Proportionnel','Personnel','Indirect'],a:1,h:'On ne lui applique pas de barème.',e:'L’IS est proportionnel : un taux fixe (15 % / 25 %).'},
+{c:'fisc',t:'q',q:'Quel est le taux normal de l’impôt sur les sociétés ?',o:['15 %','25 %','33,3 %','45 %'],a:1,h:'Un quart.',e:'Taux normal 25 %, taux réduit 15 % sur la première tranche.'},
+{c:'fisc',t:'q',q:'Jusqu’à quel montant de bénéfice s’applique le taux réduit de 15 % de l’IS ?',o:['25 000 €','42 500 €','77 700 €','100 000 €'],a:1,h:'Un peu plus de 40 000 €.',e:'15 % jusqu’à 42 500 € de bénéfice, 25 % au-delà (sous conditions).'},
+{c:'fisc',t:'q',q:'Pour le taux réduit d’IS, le chiffre d’affaires HT doit être inférieur à…',o:['1 M€','10 M€','250 M€','763 000 €'],a:1,h:'Un nombre à 8 chiffres.',e:'CA < 10 M€, capital entièrement libéré, détenu à 75 % par des personnes physiques.'},
+{c:'fisc',t:'q',q:'Pour le taux réduit d’IS, le capital doit être détenu par des personnes physiques à au moins…',o:['50 %','75 %','100 %','25 %'],a:1,h:'Trois quarts.',e:'Au moins 75 %, de manière continue.'},
+{c:'fisc',t:'m',q:'Catégorie de revenus (sigle) des professions libérales ?',a:['bnc','benefices non commerciaux'],r:'BNC (bénéfices non commerciaux)',h:'Bénéfices Non…',e:'BNC : professions libérales et activités intellectuelles.'},
+{c:'fisc',t:'m',q:'Catégorie de revenus (sigle) des activités commerciales, industrielles et artisanales ?',a:['bic','benefices industriels commerciaux'],r:'BIC (bénéfices industriels et commerciaux)',h:'Bénéfices Industriels et…',e:'BIC : commerce, industrie, artisanat, services commerciaux.'},
+{c:'fisc',t:'m',q:'Catégorie de revenus (sigle) des exploitants agricoles ?',a:['ba','benefices agricoles'],r:'BA (bénéfices agricoles)',h:'Deux lettres.',e:'BA : culture, élevage, forêt, biomasse…'},
+{c:'fisc',t:'q',q:'Pendant combien d’exercices au maximum une SARL, SAS ou SA peut-elle opter pour l’IR ?',o:['3','5','10','Sans limite'],a:1,h:'Les doigts d’une main.',e:'Option IR temporaire : 5 exercices maximum.'},
+{c:'fisc',t:'q',q:'Quelle société peut opter pour l’IR sans limitation de durée ?',o:['La SAS','La SARL de famille','La SA','La SASU'],a:1,h:'Une SARL un peu particulière.',e:'La SARL de famille peut rester à l’IR sans limite de durée.'},
+{c:'fisc',t:'q',q:'Abattement forfaitaire micro pour l’achat-vente ?',o:['34 %','50 %','71 %','26 %'],a:2,h:'Le plus élevé : ces activités ont beaucoup d’achats.',e:'71 % achat-vente · 50 % services BIC · 34 % BNC.'},
+{c:'fisc',t:'q',q:'Abattement forfaitaire micro pour les activités BNC ?',o:['34 %','50 %','71 %','10 %'],a:0,h:'Le plus faible des trois.',e:'71 % achat-vente · 50 % services BIC · 34 % BNC.'},
+{c:'fisc',t:'q',q:'Abattement forfaitaire micro pour les prestations de services BIC ?',o:['34 %','50 %','71 %','21,2 %'],a:1,h:'La moitié.',e:'71 % achat-vente · 50 % services BIC · 34 % BNC.'},
+{c:'fisc',t:'q',q:'Taux du versement libératoire pour les prestations de services BIC ?',o:['1 %','1,7 %','2,2 %','12,3 %'],a:1,h:'Celui du milieu.',e:'1 % achat-vente · 1,7 % services BIC · 2,2 % BNC.'},
+{c:'fisc',t:'q',q:'Taux du versement libératoire pour les activités BNC ?',o:['1 %','1,7 %','2,2 %','23,1 %'],a:2,h:'Le plus élevé des trois.',e:'1 % achat-vente · 1,7 % services BIC · 2,2 % BNC.'},
+{c:'fisc',t:'q',q:'Quelle est la date de clôture obligatoire en BNC ?',o:['30 juin','31 décembre','Date anniversaire de la création','Au choix'],a:1,h:'Le dernier jour de l’année.',e:'Clôture au 31 décembre, quelle que soit la date de début d’activité.'},
+{c:'fisc',t:'q',q:'Une EURL dont l’associé unique est une personne morale est imposée par défaut…',o:['À l’IR','À l’IS','Au régime micro','Aux BNC'],a:1,h:'Ce n’est pas le cas de l’EURL avec une personne physique.',e:'EURL + associé personne morale = IS par défaut.'},
+{c:'fisc',t:'q',q:'Quel régime réel s’applique aux grandes entreprises, avec une comptabilité complète ?',o:['Le réel simplifié','Le réel normal','Le micro-BIC','Le forfait'],a:1,h:'Ce n’est pas le « simplifié ».',e:'Micro-BIC → réel simplifié → réel normal.'},
+{c:'fisc',t:'d',q:'Que veut dire « quotient familial » ?',kw:[['part'],['famil','charge','enfant','situation','foyer','conjoint']],n:2,r:'Le nombre de parts du foyer, selon la situation familiale et les personnes à charge, utilisé pour calculer l’impôt sur le revenu.',h:'Il dépend des personnes à charge.',e:'Revenu net imposable ÷ nombre de parts, puis barème.'},
+{c:'fisc',t:'d',q:'Que veut dire « impôt progressif » ?',kw:[['taux','pourcentage','tranche','bareme'],['augment','monte','eleve','hausse','plus','grandit','croit']],n:2,r:'Un impôt dont le taux augmente quand le revenu augmente, par tranches (barème).',h:'Plus on gagne, plus…',e:'C’est le cas de l’IR ; l’IS, lui, est proportionnel.'},
+{c:'fisc',t:'q',q:'Sous l’IS, sur quoi les associés sont-ils imposés personnellement à l’IR ?',o:['Sur tout le bénéfice de la société','Sur les rémunérations et dividendes qu’ils perçoivent','Sur rien du tout','Sur le chiffre d’affaires'],a:1,h:'Seulement sur ce qui leur est versé.',e:'La société paie l’IS ; les associés paient l’IR sur rémunérations et dividendes.'},
+{c:'fisc',t:'q',q:'Un dirigeant non associé est imposé à l’IR dans quelle catégorie ?',o:['BIC','BNC','Traitements et salaires','BA'],a:2,h:'Comme un salarié.',e:'Dirigeant non associé : catégorie traitements et salaires.'},
+{c:'fisc',t:'q',q:'Par défaut, lesquelles de ces entreprises sont soumises à l’IR ?',o:['SAS et SA','EI, EURL (personne physique), SNC et sociétés civiles','SARL et SASU','Toutes les sociétés'],a:1,h:'Celles qui n’ont qu’un entrepreneur personne physique… plus deux sociétés de personnes.',e:'IR par défaut : EI, EURL personne physique, SNC, sociétés civiles.'},
+{c:'fisc',t:'q',q:'Les prestations agricoles accessoires faites avec le matériel de l’exploitation relèvent de…',o:['BIC','BNC','BA','Traitements et salaires'],a:2,h:'Elles sont citées dans le périmètre agricole du cours.',e:'Elles restent dans les bénéfices agricoles.'},
+{c:'fisc',t:'m',q:'Quel régime (deux mots) s’applique en cas de dépassement des seuils micro, avec des obligations allégées ?',a:['reel simplifie','regime reel simplifie','reel'],r:'Le réel simplifié',h:'Réel… mais pas normal.',e:'Micro-BIC → réel simplifié → réel normal.'}
+];
+Q.forEach((q,i)=>q.id=i);
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=n=>Math.random().toString(36).slice(2,2+n);
+const STOP=new Set('le la les l un une des de du d et a au aux en est c ce qu que'.split(' '));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>w&&!STOP.has(w)).join(' ');
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 9;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function grade(q,v){if(v==null||v==='')return false;if(q.t==='q')return +v===q.a;const n=norm(v);if(!n)return false;
+  if(q.t==='m')return q.a.some(x=>{const k=norm(x);if(n===k)return true;const tol=k.length>=7?2:k.length>=4?1:0;if(tol&&lev(n,k)<=tol)return true;return k.length>=2&&(' '+n+' ').includes(' '+k+' ')&&n.length<=k.length+18});
+  if(n.length<6)return false;return q.kw.filter(g=>g.some(k=>{const kk=norm(k);return kk&&n.includes(kk)})).length>=q.n}
+const ansText=q=>q.t==='q'?q.o[q.a]:q.r;
+const TYPE={q:'QCM : une seule bonne réponse',m:'Trouve le mot',d:'Dis ce que ça veut dire'};
+const ROLE={loup:{n:'Loup-garou',d:'Tu vois la bonne réponse. Pousse la classe vers une erreur sans te faire repérer. Les loups gagnent quand ils sont aussi nombreux que les élèves.'},voyante:{n:'Voyante',d:'Tous les 3 tours (1, 4, 7…), tu découvres en secret le rôle d’un joueur. Aide la classe sans te dévoiler.'},sorcier:{n:'Sorcier',d:'Chaque tour, tu choisis : bloquer un joueur pour la question (il ne répond pas et ne vote pas), ou recevoir un indice.'},eleve:{n:'Élève',d:'Réponds juste, repère qui pousse vers l’erreur et élimine les deux loups-garous.'}};
+const enc=o=>btoa(encodeURIComponent(JSON.stringify(o))).split('').reverse().join('');
+const dec=s=>{try{return JSON.parse(decodeURIComponent(atob(s.split('').reverse().join(''))))}catch(e){return{}}};
+const BOTS=['Léa','Hugo','Inès','Yanis','Chloé','Nathan','Sarah'];
+
+let db=null,me=null,myName='',code=null,G=null,P={},myDoc={},unsubs=[],local=false,fdb=null,botIds=[],lastKey='',ui={},online=false;
+const DB=()=>local?fdb:db;
+const pPath=id=>'games/'+code+'/p/'+id;
+let rCache={k:null,v:{}};const roles=()=>{if(!G||!G.rk)return{};if(rCache.k!==G.rk)rCache={k:G.rk,v:dec(G.rk)};return rCache.v};
+const K=()=>G?(G.gid+':'+G.round+':'+G.phase):'';
+const doc=id=>id===me?myDoc:P[id];
+const has=(id,f)=>doc(id)?.[f]?.k===K();
+const nm=id=>(G&&G.names&&G.names[id])||'?';
+const curQ=()=>G&&G.qs&&G.qs.length?Q[G.qs[(G.round-1)%G.qs.length]]:null;
+const aliveIds=()=>(G.order||[]).filter(i=>G.alive&&G.alive[i]);
+const isHost=()=>G&&G.host===me;
+
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+const queues={};
+function write(path,obj){const ref=DB().doc(path);queues[path]=(queues[path]||Promise.resolve()).then(()=>ref.set(obj)).catch(e=>toast('Envoi refusé : '+(e&&e.message||e)));return queues[path]}
+function saveMe(patch){myDoc={...myDoc,...patch};write(pPath(me),myDoc);renderGame()}
+function saveG(g){g.rev=(G&&G.rev||0)+1;g.beat=Date.now();G=g;write('games/'+code,G);renderGame()}
+
+/* ---------- Moteur (exécuté par l'animateur) ---------- */
+function expectedAnswerers(g){return aliveIds().filter(i=>i!==g.block)}
+function nightIds(g){const R=roles(),out=[];for(const i of aliveIds()){if(R[i]==='voyante'&&g.seerNow)out.push(i);if(R[i]==='sorcier')out.push(i)}return out}
+function beginRound(g,r,now){const R=roles();g.round=r;g.block=null;g.hint=false;g.cands=[];g.verdict=null;g.elim=null;
+  const seer=aliveIds().find(i=>R[i]==='voyante'),sorc=aliveIds().find(i=>R[i]==='sorcier');
+  g.seerNow=!!seer&&(r-1)%3===0;g.log.push('Tour '+r+'.');
+  if(g.seerNow||sorc){g.phase='night';g.ends=now+30000}else{g.phase='question';g.ends=now+g.set.time*1000}return g}
+function step(g,now){
+  const R=roles(),key=K();
+  const got=(i,f)=>{const d=doc(i);return d&&d[f]&&d[f].k===key?d[f].v:undefined};
+  switch(g.phase){
+  case 'lobby':{const ids=Object.values(P).filter(p=>p&&p.id).sort((a,b)=>a.t-b.t).map(p=>p.id).slice(0,8);if(!ids.includes(me))ids.unshift(me);const names={};ids.forEach(i=>names[i]=(doc(i)||{}).n||'?');
+    if(JSON.stringify(ids)!==JSON.stringify(g.order)||JSON.stringify(names)!==JSON.stringify(g.names)){g.order=ids.slice(0,8);g.names=names;return g}return null}
+  case 'roles':{if(g.order.every(i=>got(i,'rd'))||now>=g.ends)return beginRound(g,1,now);return null}
+  case 'night':{const ids=nightIds(g);if(!(ids.every(i=>got(i,'pw')!==undefined)||now>=g.ends))return null;
+    for(const i of ids){const v=got(i,'pw');if(v===undefined)continue;
+      if(R[i]==='voyante'&&typeof v==='string'){g.seen.push({r:g.round,t:v});g.log.push('La voyante a ouvert les yeux.')}
+      if(R[i]==='sorcier'&&v){if(v.m==='h'){g.hint=true}else if(v.m==='b'&&g.alive[v.t]){g.block=v.t;g.log.push(nm(v.t)+' est bloqué(e) par le sorcier pour cette question.')}}}
+    g.phase='question';g.ends=now+g.set.time*1000;return g}
+  case 'question':{const exp=expectedAnswerers(g);if(!(exp.every(i=>got(i,'ans')!==undefined)||now>=g.ends))return null;
+    const q=curQ(),ans={};exp.forEach(i=>{const v=got(i,'ans');if(v!==undefined&&v!=='')ans[i]=v});g.answered=Object.keys(ans);
+    if(q.t==='q')g.cands=q.o.map((t,j)=>({k:String(j),t,by:g.answered.filter(i=>String(ans[i])===String(j))}));
+    else{const m=new Map();for(const i of g.answered){const s=String(ans[i]).trim().slice(0,160);if(!s)continue;const nk=norm(s)||s.toLowerCase();if(!m.has(nk))m.set(nk,{k:'c'+m.size,t:s,by:[]});m.get(nk).by.push(i)}g.cands=[...m.values()]}
+    if(!g.cands.length){g.verdict={k:null,t:'(personne n’a répondu)',ok:false,cnt:{},votes:{}};g.phase='verdict';g.ends=now+15000;g.log.push('Personne n’a répondu : c’est compté faux.');return g}
+    g.phase='avote';g.ends=now+45000;return g}
+  case 'avote':{const exp=expectedAnswerers(g);if(!(exp.every(i=>got(i,'av')!==undefined)||now>=g.ends))return null;
+    const votes={},cnt={};exp.forEach(i=>{const v=got(i,'av');if(g.cands.some(c=>c.k===v)){votes[i]=v;cnt[v]=(cnt[v]||0)+1}});
+    let best=null;for(const c of g.cands){const sc=(cnt[c.k]||0)*100+c.by.length;if(!best||sc>best.sc||(sc===best.sc&&Math.random()<.5))best={c,sc}}
+    const q=curQ();if(!best||best.sc===0){g.verdict={k:null,t:'(aucune réponse retenue)',ok:false,cnt,votes}}
+    else g.verdict={k:best.c.k,t:best.c.t,ok:grade(q,q.t==='q'?best.c.k:best.c.t),cnt,votes};
+    g.log.push('Réponse de la classe : '+(g.verdict.ok?'JUSTE':'FAUSSE')+'.');g.phase='verdict';g.ends=now+15000;return g}
+  case 'verdict':{if(now<g.ends)return null;
+    if(!g.verdict.ok){g.streak=0;g.why='La réponse retenue était fausse.';g.phase='evote';g.ends=now+60000;return g}
+    g.streak=(g.streak||0)+1;if(g.streak>=2){g.streak=0;g.why='Deux bonnes réponses d’affilée : la classe vote quand même.';g.phase='evote';g.ends=now+60000;return g}
+    return beginRound(g,g.round+1,now)}
+  case 'evote':{const exp=aliveIds();if(!(exp.every(i=>got(i,'ev')!==undefined)||now>=g.ends))return null;
+    const votes={},cnt={};exp.forEach(i=>{const v=got(i,'ev');if(v&&v!==i&&g.alive[v]){votes[i]=v;cnt[v]=(cnt[v]||0)+1}});
+    const mx=Math.max(0,...Object.values(cnt)),top=Object.keys(cnt).filter(i=>cnt[i]===mx);
+    const out=mx>0&&top.length===1?top[0]:null;g.elim={id:out,votes,cnt};
+    if(out){g.alive[out]=false;g.log.push(nm(out)+' est éliminé(e) : c’était '+(R[out]==='loup'?'un loup-garou !':'le rôle '+ROLE[R[out]].n+'.'))}else g.log.push(mx?'Égalité : personne n’est éliminé.':'Aucun vote : personne n’est éliminé.');
+    g.phase='elim';g.ends=now+12000;return g}
+  case 'elim':{if(now<g.ends)return null;const al=aliveIds(),w=al.filter(i=>R[i]==='loup').length,o=al.length-w;
+    if(w===0){g.status='end';g.phase='end';g.win='eleves';g.log.push('Les deux loups sont démasqués : la classe gagne !');return g}
+    if(w>=o){g.status='end';g.phase='end';g.win='loups';g.log.push('Les loups sont aussi nombreux que les élèves : les loups-garous gagnent !');return g}
+    return beginRound(g,g.round+1,now)}
+  }return null}
+function tick(){if(!G||!isHost()||G.status==='end')return;const now=Date.now();
+  const g=step(clone(G),now);if(g){if(g.log.length>60)g.log=g.log.slice(-60);saveG(g)}else if(now-(G.beat||0)>8000&&G.status!=='end')saveG(clone(G))}
+function startGame(){const g=clone(G),ids=g.order;if(ids.length<6)return toast('Il faut au moins 6 joueurs.');
+  const qs=shuffle(Q.filter(q=>g.set.cours.includes(q.c)).map(q=>q.id));if(!qs.length)return toast('Choisis au moins un cours.');
+  const R={};shuffle(ids).forEach((id,i)=>R[id]=i<2?'loup':i===2?'voyante':i===3?'sorcier':'eleve');
+  Object.assign(g,{rk:enc(R),gid:rnd(6),status:'play',phase:'roles',ends:Date.now()+30000,round:0,streak:0,seen:[],qs,block:null,hint:false,win:null,cands:[],verdict:null,elim:null,alive:Object.fromEntries(ids.map(i=>[i,true])),log:['La partie commence : deux loups-garous se cachent parmi vous.']});saveG(g)}
+
+/* ---------- Mode robots ---------- */
+function memStore(onSet){const store=new Map(),subs=new Set();let t=null;const fire=()=>{if(t)return;t=setTimeout(()=>{t=null;subs.forEach(s=>s())},0)};
+  const snap=p=>{const d=store.get(p);return{exists:!!d,data:()=>d?clone(d):undefined}};
+  return{store,fire,doc:p=>({get:async()=>snap(p),set:async o=>{store.set(p,clone(o));fire();if(onSet)onSet(p,o)},onSnapshot(cb){const s=()=>cb(snap(p));subs.add(s);setTimeout(s,0);return()=>subs.delete(s)}}),
+    collection:p=>({onSnapshot(cb){const n=p.split('/').length+1;const s=()=>cb({docs:[...store.keys()].filter(k=>k.startsWith(p+'/')&&k.split('/').length===n).map(snap)});subs.add(s);setTimeout(s,0);return()=>subs.delete(s)}})}}
+const fakeDb=()=>memStore();
+function botAnswer(q,r){const good=Math.random()<(r==='loup'?.3:.7);
+  if(q.t==='q')return good?q.a:pick([0,1,2,3].filter(i=>i!==q.a));
+  const pool=Q.filter(x=>x.t===q.t&&x.id!==q.id);return good?(q.t==='m'?q.a[0]:q.r):(q.t==='m'?pick(pool).a[0]:pick(pool).r)}
+function botLoop(){if(!local||!G||G.status!=='play')return;const R=roles(),key=K(),q=curQ();
+  for(const b of botIds){if(Math.random()<.5)continue;const p=P[b];if(!p)continue;const al=G.alive[b],r=R[b];
+    const others=aliveIds().filter(i=>i!==b),save=patch=>{const d={...p,...patch};P[b]=d;fdb.doc(pPath(b)).set(d)},done=f=>p[f]&&p[f].k===key;
+    if(G.phase==='roles'&&!done('rd'))save({rd:{k:key,v:1}});
+    if(!al)continue;
+    if(G.phase==='night'&&!done('pw')){if(r==='voyante'&&G.seerNow)save({pw:{k:key,v:pick(others)}});else if(r==='sorcier')save({pw:{k:key,v:Math.random()<.5?{m:'h'}:{m:'b',t:pick(others)}}})}
+    if(G.phase==='question'&&G.block!==b&&!done('ans'))save({ans:{k:key,v:botAnswer(q,r)}});
+    if(G.phase==='avote'&&G.block!==b&&!done('av')){const ok=G.cands.filter(c=>grade(q,q.t==='q'?c.k:c.t)),ko=G.cands.filter(c=>!ok.includes(c)),wr=ko.filter(c=>c.by.length);
+      const c=r==='loup'?(pick(wr.length?wr:ko.length?ko:G.cands)):(ok.length&&Math.random()<.65?ok[0]:pick(G.cands.filter(c=>c.by.length).length?G.cands.filter(c=>c.by.length):G.cands));save({av:{k:key,v:c.k}})}
+    if(G.phase==='evote'&&!done('ev')){let t=others;if(r==='loup')t=others.filter(i=>R[i]!=='loup');else{const sus=(G.cands||[]).filter(c=>!grade(q,q.t==='q'?c.k:c.t)).flatMap(c=>c.by).filter(i=>i!==b&&G.alive[i]);if(sus.length&&Math.random()<.6)t=sus}save({ev:{k:key,v:pick(t.length?t:others)}})}}}
+function startLocal(){killNet();local=true;fdb=fakeDb();me='moi';code='TEST';botIds=BOTS.map((n,i)=>'bot'+i);
+  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:45,cours:Object.keys(COURS)},log:[]};
+  fdb.doc('games/'+code).set(G);myDoc={id:me,n:myName,t:Date.now()};fdb.doc(pPath(me)).set(myDoc);
+  botIds.forEach((b,i)=>fdb.doc(pPath(b)).set({id:b,n:BOTS[i],t:Date.now()+i+1}));enterGame()}
+
+/* ---------- En ligne : connexion directe entre appareils (PeerJS) ----------
+   L'appareil de l'animateur garde la partie ; les autres lui envoient leurs réponses et reçoivent l'état. */
+const CODE_L='ABCDEFGHJKLMNPQRSTUVWXYZ',PFX='lgstudieux-v1-';
+let peer=null,conns=new Map(),hostConn=null,isServer=false,bTimer=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const MYID=(()=>{let v=null;try{v=localStorage.getItem('lgs-id')}catch(e){}if(!v){v='j'+rnd(8);try{localStorage.setItem('lgs-id',v)}catch(e){}}return v})();
+const snapAll=()=>[...db.store];
+function persistHost(){try{localStorage.setItem('lgs-host',JSON.stringify({code,s:snapAll()}))}catch(e){}}
+function broadcast(){if(bTimer)return;bTimer=setTimeout(()=>{bTimer=null;const m={t:'all',s:snapAll()};conns.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}});persistHost()},60)}
+function newPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new Peer(id):new Peer()}catch(e){return rej(e)}
+  const to=setTimeout(()=>{rej(new Error('le serveur de connexion ne répond pas'))},12000);
+  p.on('open',()=>{clearTimeout(to);res(p)});p.on('error',e=>{clearTimeout(to);rej(e)})})}
+function killNet(){conns.forEach(c=>{try{c.close()}catch(e){}});conns.clear();try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isServer=false}
+async function openHost(c,restore){killNet();code=c;db=memStore(()=>broadcast());if(restore)restore.forEach(([k,v])=>db.store.set(k,v));
+  for(let t=0;;t++){try{peer=await newPeer(PFX+c);break}catch(e){if(e&&e.type==='unavailable-id'&&restore&&t<8){await sleep(3000);continue}throw e}}
+  isServer=true;
+  peer.on('connection',conn=>{conn.on('open',()=>{conns.set(conn.peer,conn);try{conn.send({t:'all',s:snapAll()})}catch(e){}});
+    conn.on('data',m=>{const id=conn.metadata&&conn.metadata.id;if(m&&m.t==='set'&&id&&m.p==='games/'+code+'/p/'+id&&m.d&&m.d.id===id)db.doc(m.p).set(m.d)});
+    conn.on('close',()=>conns.delete(conn.peer))});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+function connectHost(c){return new Promise((res,rej)=>{const conn=peer.connect(PFX+c,{reliable:true,metadata:{id:me}});let first=true;
+  const to=setTimeout(()=>rej(new Error('aucune partie ouverte avec le code '+c+', ou le réseau bloque la connexion')),12000);
+  peer.on('error',e=>{if(first&&e&&e.type==='peer-unavailable'){clearTimeout(to);rej(new Error('aucune partie ouverte avec le code '+c))}});
+  conn.on('data',m=>{if(!m||m.t!=='all')return;db.store.clear();m.s.forEach(([k,v])=>db.store.set(k,v));db.fire();if(first){first=false;clearTimeout(to);hostConn=conn;res()}});
+  conn.on('close',()=>{if(code!==c||isServer||first)return;toast('Connexion à l’animateur perdue, reconnexion…');retryHost(c)})})}
+async function retryHost(c){for(let t=0;t<40&&code===c&&!isServer;t++){await sleep(3000);try{if(!peer||peer.destroyed)peer=await newPeer();else if(peer.disconnected)peer.reconnect();await connectHost(c);hostConn.send({t:'set',p:pPath(me),d:myDoc});toast('Reconnecté.');return}catch(e){}}}
+async function createGame(){for(let t=0;t<5;t++){const c=Array.from({length:4},()=>pick([...CODE_L])).join('');try{await openHost(c);break}catch(e){if(e&&e.type==='unavailable-id'&&t<4)continue;throw e}}
+  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:60,cours:Object.keys(COURS)},log:[]};
+  db.doc('games/'+code).set(G);myDoc={id:me,n:myName,t:Date.now()};db.doc(pPath(me)).set(myDoc);enterGame()}
+async function resumeHost(s){const h=JSON.parse(localStorage.getItem('lgs-host')||'null');if(!h||h.code!==s.code)return joinGame(s.code);
+  toast('Réouverture de la partie…');await openHost(h.code,h.s);const m=db.store.get(pPath(me));myDoc=m?clone(m):{id:me,n:myName,t:Date.now()};enterGame()}
+async function joinGame(c){c=(c||'').toUpperCase().trim();if(c.length!==4)return toast('Le code fait 4 lettres.');
+  killNet();code=c;db=memStore((p,o)=>{if(hostConn&&hostConn.open)try{hostConn.send({t:'set',p,d:o})}catch(e){}});
+  try{peer=await newPeer();await connectHost(c)}catch(e){code=null;killNet();throw e}
+  const g=db.store.get('games/'+c);if(!g){code=null;killNet();return toast('Aucune partie avec le code '+c+'.')}
+  const inside=(g.order||[]).includes(me);if(!inside&&g.status!=='lobby'){code=null;killNet();return toast('Cette partie a déjà commencé.')}
+  if(!inside&&(g.order||[]).length>=8){code=null;killNet();return toast('La partie est complète (8 joueurs).')}
+  const m=db.store.get(pPath(me));myDoc=m?{...clone(m),n:inside?m.n:myName}:{id:me,n:myName,t:Date.now()};db.doc(pPath(me)).set(myDoc);enterGame()}
+function enterGame(){try{if(!local)localStorage.setItem('lgs',JSON.stringify({code,name:myName,host:isServer}))}catch(e){}
+  $('#home').hidden=true;$('#rules').hidden=true;$('#game').hidden=false;lastKey='';ui={};
+  unsubs.forEach(u=>u&&u());unsubs=[];
+  unsubs.push(DB().doc('games/'+code).onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(!G||!isHost()||(d.rev||0)>=(G.rev||0)||d.host!==me)G=d;renderGame()}));
+  unsubs.push(DB().collection('games/'+code+'/p').onSnapshot(s=>{const n={};s.docs.forEach(d=>{const x=d.data();if(x&&x.id)n[x.id]=x});P=n;if(!myDoc.id&&P[me])myDoc=P[me];renderGame()}));
+  renderGame()}
+function leave(){unsubs.forEach(u=>u&&u());unsubs=[];try{localStorage.removeItem('lgs');if(isServer)localStorage.removeItem('lgs-host')}catch(e){}killNet();local=false;me=MYID;G=null;P={};myDoc={};code=null;$('#game').hidden=true;$('#rolePanel').hidden=true;$('#home').hidden=false;$('#rules').hidden=false;homeState()}
+
+/* ---------- Rendu ---------- */
+const PH={lobby:'Salon',roles:'Les rôles',night:'La nuit',question:'La question',avote:'Qui a écrit quoi ?',verdict:'La correction',evote:'Vote d’élimination',elim:'Élimination',end:'Fin de partie'};
+function myRole(){return roles()[me]}
+function iAlive(){return G.alive?!!G.alive[me]:true}
+function stageKey(){const s=[G.status,G.phase,G.round,G.gid,iAlive(),G.block===me,isHost()];
+  if(G.phase==='lobby')s.push(JSON.stringify(G.order),JSON.stringify(G.names),JSON.stringify(G.set));
+  if(G.phase==='roles')s.push(has(me,'rd'));if(G.phase==='night')s.push(has(me,'pw'),G.seerNow);
+  if(G.phase==='question')s.push(has(me,'ans')&&curQ().t!=='q',ui.edit,G.hint);if(G.phase==='evote')s.push(has(me,'ev'),JSON.stringify(G.alive));
+  return s.join('|')}
+function playerBtns(ids,act,selId){return '<div class="grid">'+ids.map(i=>`<button class="pbtn${i===selId?' sel':''}" data-act="${act}" data-v="${esc(i)}">${esc(nm(i))}</button>`).join('')+'</div>'}
+function secretBlocks(){const r=myRole(),q=curQ();let h='';if(!q||!iAlive())return h;
+  if(r==='loup')h+=`<p class="secret"><b>Toi seul·e et l’autre loup voyez ça :</b> la bonne réponse est « ${esc(ansText(q))} ».</p>`;
+  if(r==='sorcier'&&G.hint)h+=`<p class="secret h"><b>Ton indice :</b> ${esc(q.h)}</p>`;return h}
+function stageHTML(){const r=myRole(),q=curQ(),alive=iAlive(),others=aliveIds().filter(i=>i!==me);
+  switch(G.phase){
+  case 'lobby':{const host=isHost();return `<span class="tag">Code à donner aux autres joueurs</span><div class="big">${esc(code)}</div>
+    <p class="muted">${G.order.length} / 8 joueurs. Il en faut au moins 6 pour lancer (2 loups, 1 voyante, 1 sorcier, des élèves).</p>
+    ${host?`<div class="settings"><label>Temps pour répondre <select data-set="time">${[30,45,60,90,120].map(t=>`<option value="${t}"${G.set.time===t?' selected':''}>${t} s</option>`).join('')}</select></label>
+    <span class="small muted">Cours en jeu</span>${Object.entries(COURS).map(([k,l])=>`<label><input type="checkbox" data-set="cours" value="${k}"${G.set.cours.includes(k)?' checked':''}> ${esc(l)} <span class="small muted">(${Q.filter(x=>x.c===k).length} questions)</span></label>`).join('')}</div>
+    <button class="btn main" data-act="start"${G.order.length<6?' disabled':''}>Lancer la partie</button>`:'<p class="info">L’animateur va lancer la partie. Garde cette page ouverte.</p>'}`}
+  case 'roles':{const R=roles(),wolves=G.order.filter(i=>R[i]==='loup'&&i!==me);return `<div class="card${r==='loup'?' w':''}"><span class="tag">Ton rôle secret (cache ton écran)</span><h2>${esc(ROLE[r]?.n||'?')}</h2><p>${esc(ROLE[r]?.d||'')}</p>
+    ${r==='loup'?`<p><b>Ton complice :</b> ${wolves.map(i=>esc(nm(i))).join(', ')}</p>`:''}</div><p style="margin-top:16px">${has(me,'rd')?'<span class="muted">En attente des autres joueurs…</span>':'<button class="btn main" data-act="ready">J’ai vu mon rôle</button>'}</p>`}
+  case 'night':{let h=`<h2>La nuit tombe sur la salle d’étude</h2>`;
+    if(alive&&r==='voyante'){if(!G.seerNow){h+=`<p class="info">Ton pouvoir revient au tour ${G.round+(3-((G.round-1)%3))}. Ferme les yeux…</p>`}
+      else if(has(me,'pw')){const t=myDoc.pw.v;h+=`<p class="secret h"><b>Vision :</b> ${esc(nm(t))} est ${esc(ROLE[roles()[t]].n)}.</p>`}
+      else h+=`<p>Voyante, choisis un joueur dont tu veux connaître le rôle :</p>`+playerBtns(others,'seer')}
+    else if(alive&&r==='sorcier'){if(has(me,'pw')){const v=myDoc.pw.v;h+=`<p class="secret h">${v.m==='h'?'Tu recevras un <b>indice</b> sur la question.':'Tu bloques <b>'+esc(nm(v.t))+'</b> pour cette question.'}</p>`}
+      else h+=`<p>Sorcier, choisis ton sort pour ce tour :</p><p><button class="btn main" data-act="hint">Recevoir un indice sur la question</button></p><p class="muted">ou bloquer un joueur (il ne répondra pas et ne votera pas sur la question) :</p>`+playerBtns(others,'block')}
+    else h+=`<p class="info">${G.seerNow?'La voyante et le sorcier se réveillent…':'Le sorcier se réveille…'} Les autres, patience.</p>`;
+    return h+`<p class="muted small" id="cnt"></p>`}
+  case 'question':{let h=`<span class="tag">${esc(COURS[q.c])} · ${esc(TYPE[q.t])}</span><div class="qtext">${esc(q.q)}</div>`+secretBlocks();
+    if(!alive)return h+'<p class="info">Tu es éliminé·e : tu observes la partie.</p>';
+    if(G.block===me)return h+'<p class="info">Le sorcier t’a bloqué·e : tu ne réponds pas et tu ne votes pas sur cette question.</p>';
+    if(q.t==='q')h+='<div class="opts">'+q.o.map((o,i)=>`<button class="opt" data-act="qcm" data-v="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')+'</div>';
+    else if(has(me,'ans')&&!ui.edit)h+=`<p class="info">Ta réponse : « ${esc(myDoc.ans.v)} »</p><button class="btn" data-act="edit">Modifier</button>`;
+    else h+=`<form data-form="ans" class="row"><input type="text" id="ansIn" maxlength="160" placeholder="${q.t==='m'?'Le mot ou le sigle':'Explique avec tes mots'}" autocomplete="off" value="${esc(has(me,'ans')?myDoc.ans.v:'')}"><button class="btn main" type="submit">Envoyer</button></form>`;
+    return h+`<p class="muted small" id="cnt"></p>`}
+  case 'avote':{const can=alive&&G.block!==me,silent=expectedAnswerers(G).filter(i=>!(G.answered||[]).includes(i));
+    return `<span class="tag">${esc(COURS[q.c])}</span><div class="qtext">${esc(q.q)}</div>`+secretBlocks()+
+    `<p class="muted">Voici qui a écrit quoi. Discutez, puis ${can?'vote pour la réponse que tu crois juste.':'observe le vote.'}</p><div class="cands">`+
+    G.cands.map(c=>`<div class="cand" data-k="${esc(c.k)}"><div><div class="t">${q.t==='q'?'<b>'+'ABCD'[+c.k]+'.</b> ':''}${esc(c.t)}</div><div class="chips">${c.by.length?c.by.map(i=>`<span class="chip">${esc(nm(i))}</span>`).join(''):'<span class="small muted">personne</span>'}</div></div>${can?`<button class="btn" data-act="av" data-v="${esc(c.k)}">Voter</button>`:''}</div>`).join('')+
+    `</div>${silent.length?`<p class="small muted">Sans réponse : ${silent.map(i=>esc(nm(i))).join(', ')}</p>`:''}<p class="muted small" id="cnt"></p>`}
+  case 'verdict':{const v=G.verdict,ok=v.ok,nx=!ok?'Vote d’élimination juste après.':(G.streak||0)+1>=2?'Deux bonnes réponses d’affilée : vote d’élimination juste après.':'Encore une bonne réponse avant le prochain vote d’élimination.';
+    return `<span class="stamp ${ok?'ok':'ko'}">${ok?'Juste':'Faux'}</span><div class="qtext">${esc(q.q)}</div>
+    <p><b>Réponse de la classe :</b> ${q.t==='q'&&v.k!=null?'ABCD'[+v.k]+'. ':''}${esc(v.t)}</p><p><b>Bonne réponse :</b> ${esc(ansText(q))}</p><p class="muted">${esc(q.e||'')}</p>
+    <div class="cands">${(G.cands||[]).map(c=>`<div class="cand${c.k===v.k?' win':''}"><div><div class="t">${q.t==='q'?'<b>'+'ABCD'[+c.k]+'.</b> ':''}${esc(c.t)}</div><div class="chips">${c.by.map(i=>`<span class="chip">écrit par ${esc(nm(i))}</span>`).join('')}${Object.keys(v.votes||{}).filter(i=>v.votes[i]===c.k).map(i=>`<span class="chip">voté par ${esc(nm(i))}</span>`).join('')}</div></div><span class="pill">${v.cnt?.[c.k]||0} vote${(v.cnt?.[c.k]||0)>1?'s':''}</span></div>`).join('')}</div>
+    <p class="info" style="margin-top:14px">${nx}</p>`}
+  case 'evote':{const can=alive;return `<h2>Qui est le loup-garou ?</h2><p class="muted">${esc(G.why||'')}</p>`+
+    (can?(has(me,'ev')?`<p class="info">Tu as voté contre <b>${esc(nm(myDoc.ev.v))}</b>. Tu peux changer d’avis :</p>`:'<p>Vote pour éliminer un joueur :</p>')+playerBtns(others,'ev',has(me,'ev')?myDoc.ev.v:null):'<p class="info">Tu es éliminé·e : tu observes le vote.</p>')+`<p class="muted small" id="cnt"></p>`}
+  case 'elim':{const e=G.elim,R=roles();return (e.id?`<h2>${esc(nm(e.id))} est éliminé·e</h2><div class="card${R[e.id]==='loup'?' w':''}" style="margin:10px 0 16px"><span class="tag">C’était</span><h2>${esc(ROLE[R[e.id]].n)}</h2></div>`:`<h2>Personne n’est éliminé</h2><p class="muted">Égalité ou aucun vote.</p>`)+
+    `<h3 class="hand" style="font-size:24px;margin:6px 0">Les votes</h3><ul class="plist">${Object.keys(e.votes||{}).map(i=>`<li><span class="nm">${esc(nm(i))}</span><span class="small muted">→ ${esc(nm(e.votes[i]))}</span></li>`).join('')||'<li class="muted">Aucun vote</li>'}</ul>`}
+  case 'end':{const R=roles(),w=G.win==='loups';return `<span class="stamp ${w?'ko':'ok'}">${w?'Les loups gagnent':'La classe gagne'}</span>
+    <p>${w?'Les loups-garous ont semé le doute jusqu’au bout.':'Les deux loups-garous sont démasqués. Bien révisé !'}</p><ul class="plist">${G.order.map(i=>`<li class="${G.alive[i]?'':'dead'}"><span class="nm">${esc(nm(i))}</span><span class="mini${R[i]==='loup'?' w':''}">${esc(ROLE[R[i]].n)}</span></li>`).join('')}</ul>
+    ${isHost()?'<p style="margin-top:16px"><button class="btn main" data-act="replay">Rejouer avec les mêmes joueurs</button></p>':'<p class="muted" style="margin-top:16px">L’animateur peut relancer une partie.</p>'}`}
+  }return ''}
+function liveUpdate(){if(!G)return;const now=Date.now(),R=roles(),r=myRole();
+  $('#hCode').textContent='Code '+code;$('#hRound').textContent=G.status==='play'?('Tour '+(G.round||0)+' · '+PH[G.phase]):PH[G.phase]||'';
+  const left=G.ends&&G.status==='play'?Math.max(0,Math.ceil((G.ends-now)/1000)):null;$('#hTime').hidden=left==null;$('#hTime').textContent=left!=null?left+' s':'';
+  const tot={night:30,question:(G.set&&G.set.time)||60,avote:45,verdict:15,evote:60,elim:12,roles:30}[G.phase];$('#tBar').style.width=left!=null&&tot?Math.min(100,left/tot*100)+'%':'0';
+  $('#bSkip').hidden=!(isHost()&&G.status==='play');$('#bRole').hidden=!G.rk||G.status!=='play';
+  $('#bTake').hidden=true;
+  const field={roles:'rd',night:'pw',question:'ans',avote:'av',evote:'ev'}[G.phase],seenMap={};if(r==='voyante')(G.seen||[]).forEach(s=>seenMap[s.t]=1);
+  $('#plist').innerHTML=(G.order||[]).map(i=>{const dead=G.alive&&G.alive[i]===false,show=G.status==='end'||dead||(r==='loup'&&R[i]==='loup')||seenMap[i]||i===me&&G.rk;
+    const act=field&&G.status==='play'&&has(i,field)&&!(G.phase==='night');
+    return `<li class="${dead?'dead':''}"><span class="dot${act?' on':''}"></span><span class="nm">${esc(nm(i))}${i===me?' (toi)':''}</span>${i===G.host?'<span class="mini">anim.</span>':''}${G.block===i&&['question','avote'].includes(G.phase)?'<span class="mini">bloqué</span>':''}${show&&R[i]?`<span class="mini${R[i]==='loup'?' w':''}">${esc(ROLE[R[i]].n)}</span>`:''}</li>`}).join('');
+  $('#log').innerHTML=(G.log||[]).slice().reverse().map(t=>`<li>${esc(t)}</li>`).join('')||'<li>Rien pour l’instant.</li>';
+  const cnt=$('#cnt');if(cnt&&field){const exp=G.phase==='evote'?aliveIds():G.phase==='night'?nightIds(G):expectedAnswerers(G);cnt.textContent=G.phase==='night'?'':exp.filter(i=>has(i,field)).length+' / '+exp.length+' ont '+(G.phase==='question'?'répondu':'voté')+'.'}
+  if(G.phase==='question'&&curQ().t==='q')document.querySelectorAll('.opt').forEach(b=>b.classList.toggle('sel',has(me,'ans')&&String(myDoc.ans.v)===b.dataset.v));
+  if(G.phase==='avote')document.querySelectorAll('.cand').forEach(c=>{const s=has(me,'av')&&myDoc.av.v===c.dataset.k;c.classList.toggle('sel',s);const b=c.querySelector('button');if(b)b.textContent=s?'Ton vote':'Voter'})}
+function renderGame(){if(!G||$('#game').hidden)return;const k=stageKey();if(k!==lastKey){lastKey=k;$('#stage').innerHTML=stageHTML();const f=$('#ansIn');if(f&&!('ontouchstart' in window))f.focus()}liveUpdate()}
+function showRole(){const r=myRole(),R=roles(),p=$('#rolePanel');if(!r)return;const seen=(G.seen||[]).map(s=>`<li><span class="nm">${esc(nm(s.t))}</span><span class="mini${R[s.t]==='loup'?' w':''}">${esc(ROLE[R[s.t]].n)}</span></li>`).join('');
+  p.innerHTML=`<div class="card${r==='loup'?' w':''}"><span class="tag">Ton rôle secret</span><h2>${esc(ROLE[r].n)}</h2><p>${esc(ROLE[r].d)}</p>${r==='loup'?`<p><b>Loups :</b> ${G.order.filter(i=>R[i]==='loup').map(i=>esc(nm(i))).join(' et ')}</p>`:''}${r==='voyante'&&seen?`<p><b>Tes visions :</b></p><ul class="plist">${seen}</ul>`:''}<p style="margin-top:14px"><button class="btn main" id="bRoleClose">Cacher</button></p></div>`;p.hidden=false;$('#bRoleClose').onclick=()=>p.hidden=true}
+
+/* ---------- Actions ---------- */
+function act(a,v){const key=K();
+  switch(a){
+  case 'start':return startGame();
+  case 'ready':return saveMe({rd:{k:key,v:1}});
+  case 'seer':return saveMe({pw:{k:key,v}});
+  case 'hint':return saveMe({pw:{k:key,v:{m:'h'}}});
+  case 'block':return saveMe({pw:{k:key,v:{m:'b',t:v}}});
+  case 'qcm':return saveMe({ans:{k:key,v:+v}});
+  case 'edit':ui.edit=true;return renderGame();
+  case 'av':return saveMe({av:{k:key,v}});
+  case 'ev':lastKey='';return saveMe({ev:{k:key,v}});
+  case 'replay':{const g=clone(G);Object.assign(g,{status:'lobby',phase:'lobby',rk:null,gid:null,round:0,log:[],seen:[],cands:[],verdict:null,elim:null,win:null});return saveG(g)}
+  }}
+$('#stage').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset.v)});
+$('#stage').addEventListener('submit',e=>{e.preventDefault();const v=($('#ansIn')?.value||'').trim();if(!v)return;ui.edit=false;lastKey='';saveMe({ans:{k:K(),v}})});
+$('#stage').addEventListener('change',e=>{const t=e.target;if(!t.dataset.set||!isHost())return;const g=clone(G);
+  if(t.dataset.set==='time')g.set.time=+t.value;else g.set.cours=[...document.querySelectorAll('[data-set=cours]:checked')].map(x=>x.value);saveG(g)});
+$('#bSkip').onclick=()=>{if(isHost()&&G.status==='play'){const g=clone(G);g.ends=Date.now()-1;saveG(g)}};
+$('#bTake').onclick=()=>{const g=clone(G);g.host=me;G.host=me;saveG(g);toast('Tu animes la partie.')};
+$('#bLeave').onclick=leave;$('#bRole').onclick=showRole;
+setInterval(()=>{tick();botLoop();liveUpdate()},1000);
+
+/* ---------- Accueil ---------- */
+const nameOk=()=>{myName=$('#pseudo').value.trim().slice(0,16);if(!myName){toast('Écris d’abord ton pseudo.');$('#pseudo').focus();return false}try{localStorage.setItem('lgs-name',myName)}catch(e){}return true};
+function homeState(){$('#bCreate').disabled=!online;$('#bJoin').disabled=!online;let s=null;try{s=JSON.parse(localStorage.getItem('lgs')||'null')}catch(e){}
+  const r=$('#bResume');r.hidden=!(online&&s&&s.code);if(!r.hidden){r.textContent='Reprendre la partie '+s.code;r.onclick=()=>{myName=s.name||$('#pseudo').value.trim()||'Joueur';(s.host?resumeHost(s):joinGame(s.code)).catch(e=>toast('Impossible de reprendre : '+(e&&e.message||e)))}}}
+try{$('#pseudo').value=localStorage.getItem('lgs-name')||''}catch(e){}
+$('#bBots').onclick=()=>{if(nameOk())startLocal()};
+$('#bCreate').onclick=()=>{if(nameOk())createGame().catch(e=>toast('Création impossible : '+(e&&e.message||e)))};
+$('#bJoin').onclick=()=>{if(nameOk())joinGame($('#joinCode').value).catch(e=>toast('Impossible de rejoindre : '+(e&&e.message||e)))};
+$('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
+me=MYID;online=typeof Peer==='function';
+$('#netNote').textContent=online?'Chacun ouvre ce lien sur son téléphone ou son ordi : un joueur crée la partie, les autres tapent le code. Aucun compte nécessaire.':'Pas de connexion internet : tu peux quand même essayer contre des robots.';homeState();
+}
+</script>
+</body>
+</html>
