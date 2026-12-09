@@ -46,7 +46,7 @@ input[type=text]{min-height:48px;width:100%;padding:10px 14px;border-radius:12px
   <section class="hero">
     <div>
       <h1>Loup-Garou studieux</h1>
-      <p class="lead">Huit élèves, deux loups-garous qui connaissent les réponses. Révisez le droit de l’entreprise… et démasquez ceux qui vous font douter.</p>
+      <p class="lead">De 4 à 8 joueurs, un ou deux loups-garous qui connaissent les réponses. Révisez le droit de l’entreprise… et démasquez ceux qui vous font douter.</p>
       <div class="form">
         <label class="small muted" for="pseudo">Ton pseudo</label>
         <input id="pseudo" type="text" maxlength="16" placeholder="Ex. Moha" autocomplete="off">
@@ -109,10 +109,10 @@ input[type=text]{min-height:48px;width:100%;padding:10px 14px;border-radius:12px
 <section id="rules" class="rules">
   <h2>Comment on joue</h2>
   <div class="roles4">
-    <div class="rc w"><h3>2 Loups-garous</h3><p class="small">Ils voient la bonne réponse en secret. Ils poussent la classe vers une erreur sans se faire repérer. Ils gagnent quand il reste autant de loups que d’élèves (2 contre 2).</p></div>
+    <div class="rc w"><h3>1 ou 2 Loups-garous</h3><p class="small">Ils voient la bonne réponse en secret. Ils poussent la classe vers une erreur sans se faire repérer. Ils gagnent quand il reste autant de loups que d’élèves (1 contre 1, 2 contre 2).</p></div>
     <div class="rc"><h3>1 Voyante</h3><p class="small">Tous les 3 tours (tours 1, 4, 7…), elle découvre en secret le rôle d’un joueur.</p></div>
     <div class="rc"><h3>1 Sorcier</h3><p class="small">Chaque tour, il choisit : bloquer un joueur (il ne répond pas et ne vote pas sur la question), ou recevoir un indice.</p></div>
-    <div class="rc"><h3>4 Élèves</h3><p class="small">Ils répondent juste, observent qui pousse vers l’erreur et éliminent les deux loups pour gagner, avec la voyante et le sorcier.</p></div>
+    <div class="rc"><h3>Les élèves</h3><p class="small">Tous les autres. Ils répondent juste, observent qui pousse vers l’erreur et éliminent les loups pour gagner, avec la voyante et le sorcier. Des robots peuvent compléter la classe.</p></div>
   </div>
   <ol class="steps">
     <li><b>La nuit :</b> la voyante et le sorcier utilisent leur pouvoir.</li>
@@ -362,7 +362,7 @@ function grade(q,v){if(v==null||v==='')return false;if(q.t==='q')return +v===q.a
   if(n.length<6)return false;return q.kw.filter(g=>g.some(k=>{const kk=norm(k);return kk&&n.includes(kk)})).length>=q.n}
 const ansText=q=>q.t==='q'?q.o[q.a]:q.r;
 const TYPE={q:'QCM : une seule bonne réponse',m:'Trouve le mot',d:'Dis ce que ça veut dire'};
-const ROLE={loup:{n:'Loup-garou',d:'Tu vois la bonne réponse. Pousse la classe vers une erreur sans te faire repérer. Les loups gagnent quand ils sont aussi nombreux que les élèves.'},voyante:{n:'Voyante',d:'Tous les 3 tours (1, 4, 7…), tu découvres en secret le rôle d’un joueur. Aide la classe sans te dévoiler.'},sorcier:{n:'Sorcier',d:'Chaque tour, tu choisis : bloquer un joueur pour la question (il ne répond pas et ne vote pas), ou recevoir un indice.'},eleve:{n:'Élève',d:'Réponds juste, repère qui pousse vers l’erreur et élimine les deux loups-garous.'}};
+const ROLE={loup:{n:'Loup-garou',d:'Tu vois la bonne réponse. Pousse la classe vers une erreur sans te faire repérer. Les loups gagnent quand ils sont aussi nombreux que les élèves.'},voyante:{n:'Voyante',d:'Tous les 3 tours (1, 4, 7…), tu découvres en secret le rôle d’un joueur. Aide la classe sans te dévoiler.'},sorcier:{n:'Sorcier',d:'Chaque tour, tu choisis : bloquer un joueur pour la question (il ne répond pas et ne vote pas), ou recevoir un indice.'},eleve:{n:'Élève',d:'Réponds juste, repère qui pousse vers l’erreur et élimine les loups-garous.'}};
 const enc=o=>btoa(encodeURIComponent(JSON.stringify(o))).split('').reverse().join('');
 const dec=s=>{try{return JSON.parse(decodeURIComponent(atob(s.split('').reverse().join(''))))}catch(e){return{}}};
 const BOTS=['Léa','Hugo','Inès','Yanis','Chloé','Nathan','Sarah'];
@@ -427,29 +427,31 @@ function step(g,now){
     if(out){g.alive[out]=false;g.log.push(nm(out)+' est éliminé(e) : c’était '+(R[out]==='loup'?'un loup-garou !':'le rôle '+ROLE[R[out]].n+'.'))}else g.log.push(mx?'Égalité : personne n’est éliminé.':'Aucun vote : personne n’est éliminé.');
     g.phase='elim';g.ends=now+12000;return g}
   case 'elim':{if(now<g.ends)return null;const al=aliveIds(),w=al.filter(i=>R[i]==='loup').length,o=al.length-w;
-    if(w===0){g.status='end';g.phase='end';g.win='eleves';g.log.push('Les deux loups sont démasqués : la classe gagne !');return g}
+    if(w===0){g.status='end';g.phase='end';g.win='eleves';g.log.push((g.nw>1?'Les loups sont démasqués':'Le loup est démasqué')+' : la classe gagne !');return g}
     if(w>=o){g.status='end';g.phase='end';g.win='loups';g.log.push('Les loups sont aussi nombreux que les élèves : les loups-garous gagnent !');return g}
     return beginRound(g,g.round+1,now)}
   }return null}
 function tick(){if(!G||!isHost()||G.status==='end')return;const now=Date.now();
   const g=step(clone(G),now);if(g){if(g.log.length>60)g.log=g.log.slice(-60);saveG(g)}else if(now-(G.beat||0)>8000&&G.status!=='end')saveG(clone(G))}
-function startGame(){const g=clone(G),ids=g.order;if(ids.length<6)return toast('Il faut au moins 6 joueurs.');
+function startGame(){const g=clone(G),ids=g.order,n=ids.length;if(n<4)return toast('Il faut au moins 4 joueurs (ajoute des robots si besoin).');const nw=Math.min(g.set.loups||2,n>=6?2:1);
   const qs=shuffle(Q.filter(q=>g.set.cours.includes(q.c)).map(q=>q.id));if(!qs.length)return toast('Choisis au moins un cours.');
-  const R={};shuffle(ids).forEach((id,i)=>R[id]=i<2?'loup':i===2?'voyante':i===3?'sorcier':'eleve');
-  Object.assign(g,{rk:enc(R),gid:rnd(6),status:'play',phase:'roles',ends:Date.now()+30000,round:0,streak:0,seen:[],qs,block:null,hint:false,win:null,cands:[],verdict:null,elim:null,alive:Object.fromEntries(ids.map(i=>[i,true])),log:['La partie commence : deux loups-garous se cachent parmi vous.']});saveG(g)}
+  const R={};shuffle(ids).forEach((id,i)=>R[id]=i<nw?'loup':i===nw?'voyante':i===nw+1?'sorcier':'eleve');
+  Object.assign(g,{rk:enc(R),gid:rnd(6),status:'play',phase:'roles',ends:Date.now()+30000,round:0,streak:0,seen:[],qs,block:null,hint:false,win:null,cands:[],verdict:null,elim:null,alive:Object.fromEntries(ids.map(i=>[i,true])),nw,log:[nw>1?'La partie commence : deux loups-garous se cachent parmi vous.':'La partie commence : un loup-garou se cache parmi vous.']});saveG(g)}
 
 /* ---------- Mode robots ---------- */
 function memStore(onSet){const store=new Map(),subs=new Set();let t=null;const fire=()=>{if(t)return;t=setTimeout(()=>{t=null;subs.forEach(s=>s())},0)};
   const snap=p=>{const d=store.get(p);return{exists:!!d,data:()=>d?clone(d):undefined}};
-  return{store,fire,doc:p=>({get:async()=>snap(p),set:async o=>{store.set(p,clone(o));fire();if(onSet)onSet(p,o)},onSnapshot(cb){const s=()=>cb(snap(p));subs.add(s);setTimeout(s,0);return()=>subs.delete(s)}}),
+  return{store,fire,doc:p=>({get:async()=>snap(p),set:async o=>{store.set(p,clone(o));fire();if(onSet)onSet(p,o)},delete:async()=>{store.delete(p);fire();if(onSet)onSet(p,null)},onSnapshot(cb){const s=()=>cb(snap(p));subs.add(s);setTimeout(s,0);return()=>subs.delete(s)}}),
     collection:p=>({onSnapshot(cb){const n=p.split('/').length+1;const s=()=>cb({docs:[...store.keys()].filter(k=>k.startsWith(p+'/')&&k.split('/').length===n).map(snap)});subs.add(s);setTimeout(s,0);return()=>subs.delete(s)}})}}
 const fakeDb=()=>memStore();
 function botAnswer(q,r){const good=Math.random()<(r==='loup'?.3:.7);
   if(q.t==='q')return good?q.a:pick([0,1,2,3].filter(i=>i!==q.a));
   const pool=Q.filter(x=>x.t===q.t&&x.id!==q.id);return good?(q.t==='m'?q.a[0]:q.r):(q.t==='m'?pick(pool).a[0]:pick(pool).r)}
-function botLoop(){if(!local||!G||G.status!=='play')return;const R=roles(),key=K(),q=curQ();
-  for(const b of botIds){if(Math.random()<.5)continue;const p=P[b];if(!p)continue;const al=G.alive[b],r=R[b];
-    const others=aliveIds().filter(i=>i!==b),save=patch=>{const d={...p,...patch};P[b]=d;fdb.doc(pPath(b)).set(d)},done=f=>p[f]&&p[f].k===key;
+function addBot(){if(!isHost()||G.order.length>=8)return;const used=new Set(Object.values(P).map(p=>p&&p.n));const n=(BOTS.find(x=>!used.has(x+' (robot)'))||'Robot')+' (robot)',id='bot'+rnd(6);DB().doc(pPath(id)).set({id,n,t:Date.now(),bot:1})}
+function rmBot(){if(!isHost())return;const b=Object.values(P).filter(p=>p&&p.bot).sort((a,b)=>b.t-a.t)[0];if(b)DB().doc(pPath(b.id)).delete()}
+function botLoop(){if(!G||G.status!=='play'||!isHost())return;const R=roles(),key=K(),q=curQ();
+  for(const b of Object.values(P).filter(p=>p&&p.bot&&G.order.includes(p.id)).map(p=>p.id)){if(Math.random()<.5)continue;const p=P[b];if(!p)continue;const al=G.alive[b],r=R[b];
+    const others=aliveIds().filter(i=>i!==b),save=patch=>{const d={...p,...patch};P[b]=d;DB().doc(pPath(b)).set(d)},done=f=>p[f]&&p[f].k===key;
     if(G.phase==='roles'&&!done('rd'))save({rd:{k:key,v:1}});
     if(!al)continue;
     if(G.phase==='night'&&!done('pw')){if(r==='voyante'&&G.seerNow)save({pw:{k:key,v:pick(others)}});else if(r==='sorcier')save({pw:{k:key,v:Math.random()<.5?{m:'h'}:{m:'b',t:pick(others)}}})}
@@ -458,9 +460,9 @@ function botLoop(){if(!local||!G||G.status!=='play')return;const R=roles(),key=K
       const c=r==='loup'?(pick(wr.length?wr:ko.length?ko:G.cands)):(ok.length&&Math.random()<.65?ok[0]:pick(G.cands.filter(c=>c.by.length).length?G.cands.filter(c=>c.by.length):G.cands));save({av:{k:key,v:c.k}})}
     if(G.phase==='evote'&&!done('ev')){let t=others;if(r==='loup')t=others.filter(i=>R[i]!=='loup');else{const sus=(G.cands||[]).filter(c=>!grade(q,q.t==='q'?c.k:c.t)).flatMap(c=>c.by).filter(i=>i!==b&&G.alive[i]);if(sus.length&&Math.random()<.6)t=sus}save({ev:{k:key,v:pick(t.length?t:others)}})}}}
 function startLocal(){killNet();local=true;fdb=fakeDb();me='moi';code='TEST';botIds=BOTS.map((n,i)=>'bot'+i);
-  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:45,cours:Object.keys(COURS)},log:[]};
+  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:45,cours:Object.keys(COURS),loups:2},log:[]};
   fdb.doc('games/'+code).set(G);myDoc={id:me,n:myName,t:Date.now()};fdb.doc(pPath(me)).set(myDoc);
-  botIds.forEach((b,i)=>fdb.doc(pPath(b)).set({id:b,n:BOTS[i],t:Date.now()+i+1}));enterGame()}
+  botIds.forEach((b,i)=>fdb.doc(pPath(b)).set({id:b,n:BOTS[i],t:Date.now()+i+1,bot:1}));enterGame()}
 
 /* ---------- En ligne : connexion directe entre appareils (PeerJS) ----------
    L'appareil de l'animateur garde la partie ; les autres lui envoient leurs réponses et reçoivent l'état. */
@@ -491,7 +493,7 @@ function connectHost(c){return new Promise((res,rej)=>{const conn=peer.connect(P
   conn.on('close',()=>{if(code!==c||isServer||first)return;toast('Connexion à l’animateur perdue, reconnexion…');retryHost(c)})})}
 async function retryHost(c){for(let t=0;t<40&&code===c&&!isServer;t++){await sleep(3000);try{if(!peer||peer.destroyed)peer=await newPeer();else if(peer.disconnected)peer.reconnect();await connectHost(c);hostConn.send({t:'set',p:pPath(me),d:myDoc});toast('Reconnecté.');return}catch(e){}}}
 async function createGame(){for(let t=0;t<5;t++){const c=Array.from({length:4},()=>pick([...CODE_L])).join('');try{await openHost(c);break}catch(e){if(e&&e.type==='unavailable-id'&&t<4)continue;throw e}}
-  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:60,cours:Object.keys(COURS)},log:[]};
+  G={v:1,code,host:me,beat:Date.now(),rev:1,status:'lobby',phase:'lobby',order:[me],names:{[me]:myName},set:{time:60,cours:Object.keys(COURS),loups:2},log:[]};
   db.doc('games/'+code).set(G);myDoc={id:me,n:myName,t:Date.now()};db.doc(pPath(me)).set(myDoc);enterGame()}
 async function resumeHost(s){const h=JSON.parse(localStorage.getItem('lgs-host')||'null');if(!h||h.code!==s.code)return joinGame(s.code);
   toast('Réouverture de la partie…');await openHost(h.code,h.s);const m=db.store.get(pPath(me));myDoc=m?clone(m):{id:me,n:myName,t:Date.now()};enterGame()}
@@ -526,12 +528,12 @@ function secretBlocks(){const r=myRole(),q=curQ();let h='';if(!q||!iAlive())retu
 function stageHTML(){const r=myRole(),q=curQ(),alive=iAlive(),others=aliveIds().filter(i=>i!==me);
   switch(G.phase){
   case 'lobby':{const host=isHost();return `<span class="tag">Code à donner aux autres joueurs</span><div class="big">${esc(code)}</div>
-    <p class="muted">${G.order.length} / 8 joueurs. Il en faut au moins 6 pour lancer (2 loups, 1 voyante, 1 sorcier, des élèves).</p>
-    ${host?`<div class="settings"><label>Temps pour répondre <select data-set="time">${[30,45,60,90,120].map(t=>`<option value="${t}"${G.set.time===t?' selected':''}>${t} s</option>`).join('')}</select></label>
+    <p class="muted">${G.order.length} / 8 joueurs. Il en faut au moins 4 pour lancer. Pas assez de monde ? Complète avec des robots.</p>
+    ${host?`<p class="row" style="max-width:460px"><button class="btn" data-act="addbot"${G.order.length>=8?' disabled':''}>Ajouter un robot</button><button class="btn" data-act="rmbot"${Object.values(P).some(p=>p&&p.bot)?'':' disabled'}>Retirer un robot</button></p><div class="settings"><label>Loups-garous <select data-set="loups"><option value="1"${G.set.loups===1?' selected':''}>1 loup</option><option value="2"${(G.set.loups||2)===2?' selected':''}>2 loups (à partir de 6 joueurs)</option></select></label><label>Temps pour répondre <select data-set="time">${[30,45,60,90,120].map(t=>`<option value="${t}"${G.set.time===t?' selected':''}>${t} s</option>`).join('')}</select></label>
     <span class="small muted">Cours en jeu</span>${Object.entries(COURS).map(([k,l])=>`<label><input type="checkbox" data-set="cours" value="${k}"${G.set.cours.includes(k)?' checked':''}> ${esc(l)} <span class="small muted">(${Q.filter(x=>x.c===k).length} questions)</span></label>`).join('')}</div>
-    <button class="btn main" data-act="start"${G.order.length<6?' disabled':''}>Lancer la partie</button>`:'<p class="info">L’animateur va lancer la partie. Garde cette page ouverte.</p>'}`}
+    <button class="btn main" data-act="start"${G.order.length<4?' disabled':''}>Lancer la partie</button>`:'<p class="info">L’animateur va lancer la partie. Garde cette page ouverte.</p>'}`}
   case 'roles':{const R=roles(),wolves=G.order.filter(i=>R[i]==='loup'&&i!==me);return `<div class="card${r==='loup'?' w':''}"><span class="tag">Ton rôle secret (cache ton écran)</span><h2>${esc(ROLE[r]?.n||'?')}</h2><p>${esc(ROLE[r]?.d||'')}</p>
-    ${r==='loup'?`<p><b>Ton complice :</b> ${wolves.map(i=>esc(nm(i))).join(', ')}</p>`:''}</div><p style="margin-top:16px">${has(me,'rd')?'<span class="muted">En attente des autres joueurs…</span>':'<button class="btn main" data-act="ready">J’ai vu mon rôle</button>'}</p>`}
+    ${r==='loup'?(wolves.length?`<p><b>Ton complice :</b> ${wolves.map(i=>esc(nm(i))).join(', ')}</p>`:'<p><b>Tu es le seul loup :</b> à toi de jouer serré.</p>'):''}</div><p style="margin-top:16px">${has(me,'rd')?'<span class="muted">En attente des autres joueurs…</span>':'<button class="btn main" data-act="ready">J’ai vu mon rôle</button>'}</p>`}
   case 'night':{let h=`<h2>La nuit tombe sur la salle d’étude</h2>`;
     if(alive&&r==='voyante'){if(!G.seerNow){h+=`<p class="info">Ton pouvoir revient au tour ${G.round+(3-((G.round-1)%3))}. Ferme les yeux…</p>`}
       else if(has(me,'pw')){const t=myDoc.pw.v;h+=`<p class="secret h"><b>Vision :</b> ${esc(nm(t))} est ${esc(ROLE[roles()[t]].n)}.</p>`}
@@ -562,7 +564,7 @@ function stageHTML(){const r=myRole(),q=curQ(),alive=iAlive(),others=aliveIds().
   case 'elim':{const e=G.elim,R=roles();return (e.id?`<h2>${esc(nm(e.id))} est éliminé·e</h2><div class="card${R[e.id]==='loup'?' w':''}" style="margin:10px 0 16px"><span class="tag">C’était</span><h2>${esc(ROLE[R[e.id]].n)}</h2></div>`:`<h2>Personne n’est éliminé</h2><p class="muted">Égalité ou aucun vote.</p>`)+
     `<h3 class="hand" style="font-size:24px;margin:6px 0">Les votes</h3><ul class="plist">${Object.keys(e.votes||{}).map(i=>`<li><span class="nm">${esc(nm(i))}</span><span class="small muted">→ ${esc(nm(e.votes[i]))}</span></li>`).join('')||'<li class="muted">Aucun vote</li>'}</ul>`}
   case 'end':{const R=roles(),w=G.win==='loups';return `<span class="stamp ${w?'ko':'ok'}">${w?'Les loups gagnent':'La classe gagne'}</span>
-    <p>${w?'Les loups-garous ont semé le doute jusqu’au bout.':'Les deux loups-garous sont démasqués. Bien révisé !'}</p><ul class="plist">${G.order.map(i=>`<li class="${G.alive[i]?'':'dead'}"><span class="nm">${esc(nm(i))}</span><span class="mini${R[i]==='loup'?' w':''}">${esc(ROLE[R[i]].n)}</span></li>`).join('')}</ul>
+    <p>${w?'Les loups-garous ont semé le doute jusqu’au bout.':(G.nw>1?'Les loups-garous sont démasqués.':'Le loup-garou est démasqué.')+' Bien révisé !'}</p><ul class="plist">${G.order.map(i=>`<li class="${G.alive[i]?'':'dead'}"><span class="nm">${esc(nm(i))}</span><span class="mini${R[i]==='loup'?' w':''}">${esc(ROLE[R[i]].n)}</span></li>`).join('')}</ul>
     ${isHost()?'<p style="margin-top:16px"><button class="btn main" data-act="replay">Rejouer avec les mêmes joueurs</button></p>':'<p class="muted" style="margin-top:16px">L’animateur peut relancer une partie.</p>'}`}
   }return ''}
 function liveUpdate(){if(!G)return;const now=Date.now(),R=roles(),r=myRole();
@@ -587,6 +589,8 @@ function showRole(){const r=myRole(),R=roles(),p=$('#rolePanel');if(!r)return;co
 function act(a,v){const key=K();
   switch(a){
   case 'start':return startGame();
+  case 'addbot':return addBot();
+  case 'rmbot':return rmBot();
   case 'ready':return saveMe({rd:{k:key,v:1}});
   case 'seer':return saveMe({pw:{k:key,v}});
   case 'hint':return saveMe({pw:{k:key,v:{m:'h'}}});
@@ -600,7 +604,7 @@ function act(a,v){const key=K();
 $('#stage').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act,b.dataset.v)});
 $('#stage').addEventListener('submit',e=>{e.preventDefault();const v=($('#ansIn')?.value||'').trim();if(!v)return;ui.edit=false;lastKey='';saveMe({ans:{k:K(),v}})});
 $('#stage').addEventListener('change',e=>{const t=e.target;if(!t.dataset.set||!isHost())return;const g=clone(G);
-  if(t.dataset.set==='time')g.set.time=+t.value;else g.set.cours=[...document.querySelectorAll('[data-set=cours]:checked')].map(x=>x.value);saveG(g)});
+  if(t.dataset.set==='time')g.set.time=+t.value;else if(t.dataset.set==='loups')g.set.loups=+t.value;else g.set.cours=[...document.querySelectorAll('[data-set=cours]:checked')].map(x=>x.value);saveG(g)});
 $('#bSkip').onclick=()=>{if(isHost()&&G.status==='play'){const g=clone(G);g.ends=Date.now()-1;saveG(g)}};
 $('#bTake').onclick=()=>{const g=clone(G);g.host=me;G.host=me;saveG(g);toast('Tu animes la partie.')};
 $('#bLeave').onclick=leave;$('#bRole').onclick=showRole;
