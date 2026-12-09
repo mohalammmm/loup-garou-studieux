@@ -471,7 +471,8 @@ const MYID=(()=>{let v=null;try{v=localStorage.getItem('lgs-id')}catch(e){}if(!v
 const snapAll=()=>[...db.store];
 function persistHost(){try{localStorage.setItem('lgs-host',JSON.stringify({code,s:snapAll()}))}catch(e){}}
 function broadcast(){if(bTimer)return;bTimer=setTimeout(()=>{bTimer=null;const m={t:'all',s:snapAll()};conns.forEach(c=>{try{if(c.open)c.send(m)}catch(e){}});persistHost()},60)}
-function newPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new Peer(id):new Peer()}catch(e){return rej(e)}
+const PCFG={debug:1,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]}};
+function newPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new Peer(id,PCFG):new Peer(PCFG)}catch(e){return rej(e)}
   const to=setTimeout(()=>{rej(new Error('le serveur de connexion ne répond pas'))},12000);
   p.on('open',()=>{clearTimeout(to);res(p)});p.on('error',e=>{clearTimeout(to);rej(e)})})}
 function killNet(){conns.forEach(c=>{try{c.close()}catch(e){}});conns.clear();try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isServer=false}
@@ -482,8 +483,9 @@ async function openHost(c,restore){killNet();code=c;db=memStore(()=>broadcast())
     conn.on('data',m=>{const id=conn.metadata&&conn.metadata.id;if(m&&m.t==='set'&&id&&m.p==='games/'+code+'/p/'+id&&m.d&&m.d.id===id)db.doc(m.p).set(m.d)});
     conn.on('close',()=>conns.delete(conn.peer))});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch(e){}});
 function connectHost(c){return new Promise((res,rej)=>{const conn=peer.connect(PFX+c,{reliable:true,metadata:{id:me}});let first=true;
-  const to=setTimeout(()=>rej(new Error('aucune partie ouverte avec le code '+c+', ou le réseau bloque la connexion')),12000);
+  const to=setTimeout(()=>{try{conn.close()}catch(e){}rej(new Error('partie '+c+' trouvée, mais la connexion directe est bloquée. Vérifie que l’écran de l’animateur est allumé sur la page du jeu, puis réessaie (ou passe en 4G / partage de connexion)'))},25000);
   peer.on('error',e=>{if(first&&e&&e.type==='peer-unavailable'){clearTimeout(to);rej(new Error('aucune partie ouverte avec le code '+c))}});
   conn.on('data',m=>{if(!m||m.t!=='all')return;db.store.clear();m.s.forEach(([k,v])=>db.store.set(k,v));db.fire();if(first){first=false;clearTimeout(to);hostConn=conn;res()}});
   conn.on('close',()=>{if(code!==c||isServer||first)return;toast('Connexion à l’animateur perdue, reconnexion…');retryHost(c)})})}
@@ -611,7 +613,7 @@ function homeState(){$('#bCreate').disabled=!online;$('#bJoin').disabled=!online
 try{$('#pseudo').value=localStorage.getItem('lgs-name')||''}catch(e){}
 $('#bBots').onclick=()=>{if(nameOk())startLocal()};
 $('#bCreate').onclick=()=>{if(nameOk())createGame().catch(e=>toast('Création impossible : '+(e&&e.message||e)))};
-$('#bJoin').onclick=()=>{if(nameOk())joinGame($('#joinCode').value).catch(e=>toast('Impossible de rejoindre : '+(e&&e.message||e)))};
+$('#bJoin').onclick=()=>{if(!nameOk())return;const b=$('#bJoin');b.disabled=true;b.textContent='Connexion…';joinGame($('#joinCode').value).catch(e=>toast('Impossible de rejoindre : '+(e&&e.message||e))).finally(()=>{b.disabled=false;b.textContent='Rejoindre'})};
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
 me=MYID;online=typeof Peer==='function';
 $('#netNote').textContent=online?'Chacun ouvre ce lien sur son téléphone ou son ordi : un joueur crée la partie, les autres tapent le code. Aucun compte nécessaire.':'Pas de connexion internet : tu peux quand même essayer contre des robots.';homeState();
