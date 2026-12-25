@@ -225,7 +225,12 @@ Décris-moi comme si tu me vendais sur Vinted.`;
 
 const MOTS = `chat,pizza,vélo,soleil,maison,éléphant,guitare,parapluie,fusée,cactus,crocodile,sandwich,château,bateau,fantôme,lunettes,pingouin,ballon,arc-en-ciel,escargot,pirate,couronne,hamburger,dinosaure,montagne,sirène,robot,girafe,glace,araignée,avion,chaussette,banane,clé,télévision,requin,sapin,volcan,papillon,camion,champignon,licorne,horloge,tortue,frites,feu d'artifice,plage,tente,valise,moustache,cœur,téléphone,brosse à dents,hérisson,tajine,palmier,chameau,football,gâteau,lune,vampire,pomme,échelle,hibou,pastèque,ordinateur,bonhomme de neige,kangourou,ancre,cerise,moulin,sorcière,bougie,baleine,ananas,skateboard,igloo,trésor,canapé,douche,réveil,bague,croissant,hélicoptère,mouton,sous-marin,abeille,haltère,cravate,mariage`;
 
-const PLATS=`Pizza,Tajine,Couscous,Burger,Sushi,Lasagnes,Raclette,Tacos,Kebab,Paella,Ramen,Croque-monsieur,Quiche,Ratatouille,Crêpe,Fondue savoyarde,Hachis parmentier,Risotto,Pâtes bolognaise,Pâtes au pesto,Gnocchis,Poulet rôti,Poulet curry,Steak frites,Moules frites,Fish and chips,Bœuf bourguignon,Blanquette de veau,Aligot,Truffade,Gratin dauphinois,Omelette,Salade César,Soupe à l'oignon,Harira,Pastilla,Falafel,Pad thaï,Nems,Riz cantonais,Bibimbap,Chili con carne,Fajitas,Gaspacho,Tartiflette,Purée saucisse,Saumon grillé,Welsh,Bo bun,Hot-dog`.split(",");
+// Une catégorie par ligne : "Nom":`plat,plat,...`
+const PLATS={
+  "🇲🇦 Marocain":`Couscous,Tajine poulet citron olives,Tajine kefta aux œufs,Tajine agneau pruneaux,Pastilla au poulet,Pastilla au poisson,Harira,Rfissa,Msemen,Baghrir,Briouates,Zaalouk,Taktouka,Méchoui,Tanjia,Brochettes de kefta,Bissara,Seffa,Loubia,Maakouda,Batbout farci,Sardines à la chermoula,Chebakia,Cornes de gazelle`,
+  "🇫🇷 Français":`Raclette,Fondue savoyarde,Tartiflette,Quiche,Ratatouille,Crêpe,Galette bretonne,Hachis parmentier,Poulet rôti,Steak frites,Moules frites,Bœuf bourguignon,Blanquette de veau,Pot-au-feu,Aligot,Truffade,Gratin dauphinois,Omelette,Croque-monsieur,Soupe à l'oignon,Coquillettes au beurre,Purée maison,Cordon bleu,Croissant`,
+  "🔥 Les connus":`Pâtes au saumon,Tasty crousty,Pâtes bolognaise,Pâtes carbonara,Pâtes au pesto,Lasagnes,Gnocchis,Risotto,Pizza 4 fromages,Pizza margherita,Tacos français,Kebab,Burger,Smash burger,Hot-dog,Nuggets,Tenders,Wings,Loaded fries,Poke bowl,Sushi,Ramen,Pad thaï,Nems,Riz cantonais,Poulet curry,Butter chicken,Cheese naan,Fajitas,Chili con carne,Fish and chips,Salade César,Bagel,Wrap au poulet`
+};for(const k in PLATS)PLATS[k]=PLATS[k].split(",");
 
 /* ---------- Outils ---------- */
 const $=(s,r=document)=>r.querySelector(s);
@@ -268,12 +273,23 @@ jeu({id:"p4",nom:"Puissance 4",emoji:"🔴",couleur:"#ffd04d",desc:"Aligne quatr
 });
 
 /* Moteur « devine le mien » : un secret chacun, une question chacun son tour */
-const devine=(o,liste,mot)=>({...o,
-  debut:({premier,piocher})=>({pr:premier,t:premier,p:piocher(o.id,liste(),2),h:[],ok:[false,false]}),
+// groupes() -> {catégorie:[...]} ; chacun choisit son secret parmi six propositions
+const devine=(o,groupes,mot)=>{
+  const liste=()=>Object.values(groupes()).flat();
+  const proposer=piocher=>{const G=Object.entries(groupes()),n=Math.ceil(6/G.length);return G.flatMap(([k,l])=>piocher(o.id+k,l,Math.min(n,l.length)).map(x=>[x,k]))};
+  return{...o,
+  debut:({premier,piocher})=>({pr:premier,t:premier,p:[null,null],ch:[proposer(piocher),proposer(piocher)],h:[],ok:[false,false]}),
   jouer(g,q,a,{gagne,piocher}){
-    if(g.fin||a.n!==g.h.length)return;
+    if(g.fin)return;
+    if(g.p.includes(null)){
+      if(g.p[q]!==null)return;
+      if(a.autres)g.ch[q]=proposer(piocher);
+      else if(a.hasard)g.p[q]=melange(liste())[0];
+      else if(g.ch[q].some(x=>x[0]===a.choix))g.p[q]=a.choix;
+      return;
+    }
+    if(a.n!==g.h.length)return;
     const d=g.h[g.h.length-1],attend=d&&d.r===null;
-    if(a.autre){if(!g.h.some(x=>x.s!==q)){const x=piocher(o.id,liste(),3).find(y=>!g.p.includes(y));if(x)g.p[q]=x}return}
     if("r" in a){if(!attend||q===g.t||![0,1,2].includes(a.r))return;d.r=a.r}
     else if(attend||q!==g.t)return;
     else if(a.q){g.h.push({s:q,q:String(a.q).slice(0,140),r:null});return}
@@ -288,20 +304,27 @@ const devine=(o,liste,mot)=>({...o,
   vue(g,me){
     const n=g.h.length,d=g.h[n-1],attend=d&&d.r===null,lui=esc(nom(1-me)),R=["Non","Oui","Ça dépend"];
     let h="";
+    if(g.p[me]===null){
+      let k0="";
+      return `<h2>Choisis ton secret</h2><p class="soft">${lui} devra le deviner${g.p[1-me]!==null?". C'est déjà choisi de son côté":""}.</p>`+
+        g.ch[me].map(([x,k])=>(k&&k!==k0?`<h3 style="margin:16px 0 0">${esc(k0=k)}</h3>`:"")+coup(esc(x),{choix:x},"opt",'style="padding:14px 18px;margin:8px 0"')).join("")+
+        `<div class="grid" style="margin-top:14px">${coup("🔄 D'autres idées",{autres:1},"btn alt")}${coup("🎲 Au hasard",{hasard:1},"btn alt")}</div>`;
+    }
     if(!g.fin){
-      h+=`<div class="card"><p class="soft" style="margin:0">${mot}, à garder pour toi</p><h2 style="margin:0">${esc(g.p[me])}</h2>${g.h.some(x=>x.s!==me)?"":`<div style="margin-top:12px">${coup("En tirer un autre",{n,autre:1},"btn alt small",'style="background:var(--bg)"')}</div>`}</div>`;
+      h+=`<div class="card"><p class="soft" style="margin:0">${mot}, à garder pour toi</p><h2 style="margin:0">${esc(g.p[me])}</h2></div>`;
+      if(g.p[1-me]===null)return h+`<p class="soft">${lui} choisit encore…</p>`;
       h+=tourDe(attend?1-g.t:g.t,me);
       if(g.t!==g.pr&&g.ok[g.pr])h+=`<div class="banner">${g.t===me?lui+" a trouvé ! C'est ton dernier tour pour égaliser.":"Tu as trouvé ! "+lui+" a un dernier tour pour égaliser."}</div>`;
       if(attend)h+=`<h2>${esc(d.q)}</h2>`+(g.t===me?`<p class="soft">On attend la réponse de ${lui}…</p>`:coup("Oui",{n,r:1})+coup("Non",{n,r:0},"btn alt")+coup("Ça dépend",{n,r:2},"btn alt"));
       else if(g.t===me)h+=`<form data-f="question" data-i="${n}"><label for="dq">Pose une question</label><input id="dq" name="v" maxlength="140" autocomplete="off" placeholder="Ça se mange chaud ?"><button class="btn" style="margin-top:0">Demander</button></form>
-        <form data-f="devine" data-i="d${n}" style="margin-top:22px"><label for="dd">Ou tente ta chance (ça prend ton tour)</label><select id="dd" name="v"><option value="">Choisir…</option>${[...new Set(liste())].sort((a,b)=>a.localeCompare(b,"fr")).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select><button class="btn alt" style="margin-top:0">C'est ça !</button></form>`;
+        <form data-f="devine" data-i="d${n}" style="margin-top:22px"><label for="dd">Ou tente ta chance (ça prend ton tour)</label><select id="dd" name="v"><option value="">Choisir…</option>${Object.entries(groupes()).map(([k,l])=>{const os=[...l].sort((a,b)=>a.localeCompare(b,"fr")).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");return k?`<optgroup label="${esc(k)}">${os}</optgroup>`:os}).join("")}</select><button class="btn alt" style="margin-top:0">C'est ça !</button></form>`;
       else h+=`<p class="soft">${lui} réfléchit à sa question…</p>`;
     }
     const l=g.h.filter(x=>x.r!==null);
     if(l.length)h+=[me,1-me].map(s=>{const z=l.filter(x=>x.s===s);return z.length?`<h3>${s===me?"Tes questions":"Les questions de "+lui}</h3>`+z.map(x=>`<div class="bar" style="align-items:baseline"><span>${x.d?"🎯 ":""}${esc(x.q)}</span><b style="white-space:nowrap">${x.d?(x.r?"Trouvé":"Raté"):R[x.r]}</b></div>`).join(""):""}).join("");
     return h;
-  }});
-jeu(devine({id:"plat",nom:"Devine mon plat",emoji:"🍽️",couleur:"#ffc48a",desc:"Un plat secret chacun, une question chacun son tour."},()=>PLATS,"Ton plat"));
+  }}};
+jeu(devine({id:"plat",nom:"Devine mon plat",emoji:"🍽️",couleur:"#ffc48a",desc:"Choisis un plat secret, l'autre doit le trouver."},()=>PLATS,"Ton plat"));
 
 const COUL=["#35102b","#e8391d","#ff9d00","#0b7a4b","#2350e0","#ffffff"];
 const D={c:0,cur:null,live:null,sent:0};
@@ -458,13 +481,13 @@ const cartes=(o,liste)=>({...o,
 });
 const GENRES={
   cartes:["Cartes à tour de rôle","Une carte par ligne : défi, question, gage…","Raconte ton pire fou rire\nImite un prof"],
-  devine:["Devine le mien","Une chose à deviner par ligne (4 minimum). Chacun en reçoit une au hasard.","Lion\nDauphin\nGirafe\nHérisson"],
+  devine:["Devine le mien","Une chose à deviner par ligne (4 minimum). Chacun en choisit une en secret.","Lion\nDauphin\nGirafe\nHérisson"],
   prefere:["Tu préfères","Une ligne = deux choix séparés par « ou »","Mer ou montagne\nPizza ou tacos"],
   qui:["Qui de nous deux ?","Une question par ligne","Qui rit le plus fort ?"],
   connais:["Tu me connais ?","Une question par ligne","Quel est mon dessert préféré ?"]
 };
 const jeuPerso=p=>{const o={id:"x"+p.id,nom:p.nom,emoji:p.emoji||"🎁",couleur:"#fff6f9",desc:GENRES[p.genre][0]},l=()=>p.l;
-  return p.genre==="devine"?devine(o,l,"Ton secret"):p.genre==="cartes"?cartes(o,l):p.genre==="connais"?connais(o,l):choix(o,l,p.genre==="qui")};
+  return p.genre==="devine"?devine(o,()=>({"":p.l}),"Ton secret"):p.genre==="cartes"?cartes(o,l):p.genre==="connais"?connais(o,l):choix(o,l,p.genre==="qui")};
 const tousJeux=()=>[...JEUX,...S.packs.map(jeuPerso)];
 const trouve=id=>tousJeux().find(j=>j.id===id);
 
