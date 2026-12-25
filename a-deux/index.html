@@ -70,13 +70,6 @@ canvas{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:20p
 .nb small{width:22px;color:var(--soft)}.nb .k2,.pav .k2{background:var(--ok);color:#fff}.nb .k1,.pav .k1{background:#ffcf33}.nb .k0,.pav .k0{background:#c08aa2;color:var(--ink)}
 .pav{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:4px 0 16px}.pav span{background:#fff;border-radius:9px;text-align:center;padding:7px 0;font-weight:700}.pav .k0{opacity:.55}
 .chif{text-align:center;font-weight:800;font-size:32px;letter-spacing:.3em;padding-left:.7em}
-.cam{position:relative;border-radius:24px;overflow:hidden;background:var(--ink);aspect-ratio:1;display:grid;place-items:center}
-.cam video{object-fit:cover;background:#000}.cam .lui{position:absolute;inset:0;width:100%;height:100%}
-.cam .ava{width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:84px;margin-top:16%}
-.cam .front{position:absolute;top:12px;left:50%;transform:translateX(-50%) rotate(-2deg);background:#fff;color:var(--ink);border-radius:14px;padding:4px 20px;font-weight:800;font-size:58px;line-height:1.1;letter-spacing:.06em;box-shadow:0 4px 14px #0006}
-.cam .pip{position:absolute;right:10px;bottom:10px;width:27%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;border:3px solid #fff;background:#000}
-.cam .pip video{width:100%;height:100%;transform:scaleX(-1);display:block}.cam .pip b{position:absolute;top:5px;left:50%;transform:translateX(-50%);background:#fff;border-radius:8px;padding:0 10px;z-index:1}
-.camb{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}[hidden]{display:none!important}
 .big{font-size:60px;line-height:1.1}.pack{display:flex;gap:8px;align-items:center;margin:8px 0}.pack>span{flex:1;min-width:0}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.fly{animation:none;opacity:0}}
 </style>
@@ -344,20 +337,18 @@ const comparer=(v,secret)=>{
   for(let i=0;i<3;i++)v[i]===secret[i]?c[i]=2:reste.push(secret[i]);
   for(let i=0;i<3;i++)if(!c[i]){const k=reste.indexOf(v[i]);if(k>=0){c[i]=1;reste.splice(k,1)}}
   return c};
-const auHasard=()=>String(100+Math.floor(Math.random()*900));
-// tete = true : on voit le nombre de l'autre (caméra) et on cherche le sien
-const nombres=(o,tete)=>({...o,cam:tete,
-  debut:({premier})=>({pr:premier,t:premier,p:tete?[auHasard(),auHasard()]:[null,null],h:[],ok:[false,false]}),
+jeu({id:"nombre",nom:"Nombre secret",emoji:"🔢",couleur:"#cfc4ff",desc:"Trouve le nombre à 3 chiffres de l'autre en 12 essais.",
+  debut:({premier})=>({pr:premier,t:premier,p:[null,null],h:[],ok:[false,false]}),
   jouer(g,q,a,{gagne}){
     if(g.fin)return;
     if(g.p.includes(null)){
       if(g.p[q]!==null)return;
-      if(a.hasard)g.p[q]=auHasard();
+      if(a.hasard)g.p[q]=String(100+Math.floor(Math.random()*900));
       else if(NB.test(a.v))g.p[q]=a.v;
       return;
     }
     if(q!==g.t||a.n!==g.h.length||!NB.test(a.v))return;
-    const cible=g.p[tete?q:1-q],c=comparer(a.v,cible);g.h.push({s:q,v:a.v,c});if(a.v===cible)g.ok[q]=true;
+    const c=comparer(a.v,g.p[1-q]);g.h.push({s:q,v:a.v,c});if(a.v===g.p[1-q])g.ok[q]=true;
     if(g.t!==g.pr&&(g.ok[0]||g.ok[1]||g.h.length>=2*ESSAIS)){
       const w=g.ok[0]===g.ok[1]?null:g.ok[0]?0:1;
       g.fin={w,txt:(w!==null?"":g.ok[0]?"Trouvé tous les deux au même tour ! ":"Personne n'a trouvé. ")+`${nom(0)} avait ${g.p[0]}, ${nom(1)} avait ${g.p[1]}.`};if(w!==null)gagne(w);
@@ -367,10 +358,9 @@ const nombres=(o,tete)=>({...o,cam:tete,
     const n=g.h.length,lui=esc(nom(1-me)),miens=g.h.filter(x=>x.s===me);
     const saisie=(i,b)=>`<form data-f="nombre" data-i="${i}"><input class="chif" name="v" inputmode="numeric" pattern="[1-9][0-9]{2}" maxlength="3" required autocomplete="off" placeholder="···" aria-label="Nombre à 3 chiffres" title="Un nombre entre 100 et 999"><button class="btn" style="margin-top:0">${b}</button></form>`;
     if(g.p[me]===null)return `<h2>Choisis ton nombre secret</h2><p class="soft">Entre 100 et 999. ${lui} devra le trouver${g.p[1-me]!==null?" et a déjà choisi le sien":""}.</p>`+saisie("choix","C'est mon nombre")+coup("🎲 Au hasard",{hasard:1},"btn alt");
-    let h=tete?`<div id="cam" data-keep="cam"></div>`:"";
+    let h="";
     if(!g.fin){
-      if(tete)h+=`<p class="soft" style="margin:8px 0">${lui} voit ton nombre. À toi de le trouver.</p>`;
-      else h+=`<div class="card" style="padding:14px 20px"><span class="soft">Ton nombre, à garder pour toi</span><h2 style="margin:0;letter-spacing:.12em">${g.p[me]}</h2></div>`;
+      h+=`<div class="card" style="padding:14px 20px"><span class="soft">Ton nombre, à garder pour toi</span><h2 style="margin:0;letter-spacing:.12em">${g.p[me]}</h2></div>`;
       if(g.p[1-me]===null)return h+`<p class="soft">${lui} choisit encore…</p>`;
       h+=`<div class="bar">${tourDe(g.t,me)}<span class="soft">Essai ${Math.min(ESSAIS,g.h.filter(x=>x.s===g.t).length+1)} sur ${ESSAIS}</span></div>`;
       if(g.t!==g.pr&&g.ok[g.pr])h+=`<div class="banner">${g.t===me?lui+" a trouvé ! C'est ton dernier essai pour égaliser.":"Tu as trouvé ! "+lui+" a un dernier essai pour égaliser."}</div>`;
@@ -383,8 +373,6 @@ const nombres=(o,tete)=>({...o,cam:tete,
     return h+`<div class="grid">`+[me,1-me].map(s=>`<div><h3 style="margin-top:8px">${s===me?"Tes essais":"Essais de "+lui}</h3>${g.h.filter(x=>x.s===s).map((x,i)=>`<div class="nb"><small>${i+1}</small>${[...x.v].map((d,j)=>`<span class="k${x.c[j]}" role="img" aria-label="${d}, ${L[x.c[j]]}">${d}</span>`).join("")}</div>`).reverse().join("")||'<p class="soft">Aucun</p>'}</div>`).join("")+`</div>`;
   }
 });
-jeu(nombres({id:"tete",nom:"Sur la tête",emoji:"🤳",couleur:"#ffa9c6",desc:"En caméra : tu vois son nombre, tu cherches le tien."},true));
-jeu(nombres({id:"nombre",nom:"Nombre secret",emoji:"🔢",couleur:"#cfc4ff",desc:"Trouve le nombre à 3 chiffres de l'autre en 12 essais."},false));
 
 const COUL=["#35102b","#e8391d","#ff9d00","#0b7a4b","#2350e0","#ffffff"];
 const D={c:0,cur:null,live:null,sent:0};
@@ -607,111 +595,6 @@ function recu(p){const c=cle;fileR=fileR.then(async()=>{
   vus.add(m.mid);if(vus.size>600)vus.delete(vus.values().next().value);
   message(m)}).catch(e=>console.error(e))}
 
-/* ---------- CAMÉRA ----------
-   Vidéo directe entre les deux téléphones, en plus du jeu : si elle échoue, le jeu ne change pas.
-   L'hôte propose la connexion, l'autre répond ; les messages passent par les relais chiffrés. */
-const CAM={actif:false,on:false,mic:true,flux:null,pc:null,id:null,sdp:null,rep:false,t0:0,essais:0,echec:false,lui:false,luiId:null,err:"",el:null};
-const camLiee=()=>!!CAM.pc&&CAM.pc.connectionState==="connected";
-function camEl(){
-  const d=document.createElement("div");
-  d.innerHTML=`<div class="cam"><div class="ava"></div><video class="lui" playsinline autoplay hidden></video><div class="front"></div><div class="pip" hidden><b>?</b><video playsinline autoplay muted></video></div></div>
-  <div class="camb"><button class="btn small" data-c="cam"></button><button class="btn alt small" data-c="mic"></button><button class="btn alt small" data-c="re">Réessayer l'image</button></div><p class="soft" role="status" style="font-size:15px;margin:4px 0"></p>`;
-  $(".pip video",d).muted=true;
-  $("[data-c=cam]",d).onclick=()=>CAM.on?camCouper():camAllumer();
-  $("[data-c=mic]",d).onclick=()=>{CAM.mic=!CAM.mic;if(CAM.flux)CAM.flux.getAudioTracks().forEach(t=>t.enabled=CAM.mic);camVue()};
-  $("[data-c=re]",d).onclick=()=>{camFermer();CAM.essais=0;CAM.echec=false;camDit({re:1});camVue()};
-  return d;
-}
-const jouerVideo=v=>{const p=v.play();if(p)p.catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}})};
-function camVue(){
-  if(!CAM.actif||!S||!S.g)return;
-  if(!CAM.el)CAM.el=camEl();
-  const el=CAM.el,slot=$("#cam"),m=moi(),lui=nom(1-m),img=CAM.lui&&camLiee(),v=$(".lui",el),p=$(".pip video",el);
-  if(slot&&el.parentNode!==slot){slot.append(el);[v,p].forEach(x=>x.srcObject&&jouerVideo(x))}
-  $(".front",el).textContent=S.g.p[1-m];
-  const a=$(".ava",el);a.className="ava c"+(1-m);a.textContent=([...lui][0]||"?").toUpperCase();a.hidden=img;v.hidden=!img;
-  $(".pip",el).hidden=!CAM.on;
-  $("[data-c=cam]",el).textContent=CAM.on?"Couper ma caméra":"📷 Activer ma caméra";
-  const mic=$("[data-c=mic]",el);mic.hidden=!CAM.on||!CAM.flux.getAudioTracks().length;mic.textContent=CAM.mic?"Couper le micro":"Remettre le micro";
-  $("[data-c=re]",el).hidden=!CAM.echec;
-  $("[role=status]",el).textContent=CAM.err||(CAM.echec?"L'image ne passe pas sur ce réseau. Continuez, les nombres sont affichés. En Wi-Fi, ça marche souvent mieux."
-    :img?(CAM.on?"":lui+" ne te voit pas encore : active ta caméra."):CAM.lui?"Connexion à la caméra de "+lui+"…":CAM.on?"On attend la caméra de "+lui+".":"Activez vos caméras pour vous voir. Le jeu marche aussi sans.");
-}
-const camDit=x=>envoi({k:"cam",on:CAM.on,id:CAM.id,ech:CAM.echec,h:hote(),...x});
-async function camAllumer(){
-  CAM.err="";
-  if(!navigator.mediaDevices||!window.RTCPeerConnection){CAM.err="Ce navigateur bloque la caméra. Ouvre le lien dans Safari ou Chrome. Le jeu continue sans.";return camVue()}
-  const video={facingMode:"user",width:{ideal:480},height:{ideal:480},frameRate:{ideal:24}},audio={echoCancellation:true,noiseSuppression:true};
-  let f;
-  try{f=await navigator.mediaDevices.getUserMedia({video,audio})}
-  catch{try{f=await navigator.mediaDevices.getUserMedia({video})}catch(e){CAM.err=e.name==="NotAllowedError"?"Caméra refusée. Autorise-la dans les réglages du navigateur si tu changes d'avis. Le jeu continue sans.":"Caméra indisponible sur cet appareil. Le jeu continue sans.";return camVue()}}
-  if(!CAM.actif||CAM.on){f.getTracks().forEach(t=>t.stop());return}
-  CAM.flux=f;CAM.on=true;CAM.essais=0;CAM.echec=false;f.getAudioTracks().forEach(t=>t.enabled=CAM.mic);
-  const p=$(".pip video",CAM.el);p.srcObject=f;jouerVideo(p);
-  camPistes();camDit({re:1});camVue();camTic();
-}
-function camCouper(){
-  if(CAM.flux)CAM.flux.getTracks().forEach(t=>t.stop());
-  CAM.flux=null;CAM.on=false;if(CAM.el)$(".pip video",CAM.el).srcObject=null;
-  camPistes();if(salon&&cle)camDit();camVue();
-}
-function camPistes(){if(CAM.pc)CAM.pc.getTransceivers().forEach(t=>{const k=t.receiver.track.kind;t.sender.replaceTrack(CAM.flux&&CAM.flux.getTracks().find(x=>x.kind===k)||null).catch(()=>{})})}
-function camFermer(){const p=CAM.pc;CAM.pc=null;CAM.id=null;CAM.sdp=null;CAM.rep=false;if(p)p.close()}
-function camPC(id){
-  camFermer();
-  const pc=CAM.pc=new RTCPeerConnection({iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"]}]});
-  CAM.id=id;CAM.t0=Date.now();
-  pc.onconnectionstatechange=()=>{if(CAM.pc!==pc)return;if(pc.connectionState==="connected"){CAM.essais=0;CAM.echec=false}if(pc.connectionState==="failed")camFermer();camVue()};
-  return pc;
-}
-const camGlace=pc=>new Promise(ok=>{if(pc.iceGatheringState==="complete")return ok();const f=()=>pc.iceGatheringState==="complete"&&ok();pc.addEventListener("icegatheringstatechange",f);setTimeout(ok,2500)});
-function camRecevoir(pc){const v=$(".lui",CAM.el);v.muted=false;v.srcObject=new MediaStream(pc.getTransceivers().map(t=>t.receiver.track));jouerVideo(v)}
-async function camOffrir(){
-  const pc=camPC(rnd(8));
-  try{pc.addTransceiver("audio",{direction:"sendrecv"});pc.addTransceiver("video",{direction:"sendrecv"});camPistes();
-    await pc.setLocalDescription(await pc.createOffer());await camGlace(pc);if(CAM.pc!==pc)return;
-    CAM.sdp=pc.localDescription.sdp;envoi({k:"rtc",t:"offer",id:CAM.id,h:true,sdp:CAM.sdp})}
-  catch(e){if(CAM.pc===pc)camFermer()}
-}
-async function camSignal(m){
-  if(m.t==="offer"&&!hote()){
-    if(m.id===CAM.id){if(CAM.sdp)envoi({k:"rtc",t:"answer",id:CAM.id,h:false,sdp:CAM.sdp});return}
-    const pc=camPC(m.id);
-    try{await pc.setRemoteDescription({type:"offer",sdp:m.sdp});pc.getTransceivers().forEach(t=>t.direction="sendrecv");camPistes();camRecevoir(pc);
-      await pc.setLocalDescription(await pc.createAnswer());await camGlace(pc);if(CAM.pc!==pc)return;
-      CAM.sdp=pc.localDescription.sdp;envoi({k:"rtc",t:"answer",id:CAM.id,h:false,sdp:CAM.sdp})}
-    catch(e){if(CAM.pc===pc)camFermer()}
-  }else if(m.t==="answer"&&hote()&&CAM.pc&&m.id===CAM.id&&!CAM.rep){
-    CAM.rep=true;const pc=CAM.pc;try{await pc.setRemoteDescription({type:"answer",sdp:m.sdp});camRecevoir(pc)}catch{if(CAM.pc===pc)camFermer()}
-  }
-}
-function camMessage(m){
-  if(!CAM.actif||!window.RTCPeerConnection||m.h===hote()||hote()&&m.cid!==S.guest)return;
-  if(m.k==="rtc")return camSignal(m);
-  const av=CAM.lui;CAM.lui=m.on;CAM.luiId=m.id;
-  if(hote()){if(m.re){CAM.essais=0;CAM.echec=false}}else CAM.echec=m.ech;
-  if(av!==m.on||m.re)camTic();
-  camVue();
-}
-function camTic(){
-  if(!CAM.actif||!salon||!cle)return;
-  if(hote()&&window.RTCPeerConnection){
-    const age=Date.now()-CAM.t0;
-    if(!(CAM.on||CAM.lui)){if(CAM.pc)camFermer()}
-    else if(!CAM.pc){if(!CAM.echec&&enLigne())camOffrir()}
-    else if(!camLiee()&&age>15000){camFermer();if(++CAM.essais>=2)CAM.echec=true;camVue()}
-    else if(CAM.sdp&&!CAM.rep)envoi({k:"rtc",t:"offer",id:CAM.id,h:true,sdp:CAM.sdp});
-    else if(camLiee()&&CAM.luiId!==CAM.id&&age>12000)camFermer();
-  }
-}
-setInterval(()=>{if(CAM.actif&&salon&&cle){camDit();camTic()}},2500);
-document.addEventListener("click",()=>{const v=CAM.el&&$(".lui",CAM.el);if(v&&v.srcObject&&v.muted){v.muted=false;jouerVideo(v)}});
-function camRegler(){
-  const j=S&&S.g&&!complet&&!ecran&&trouve(S.jeu),a=!!(j&&j.cam);
-  if(a){CAM.actif=true;camVue()}
-  else if(CAM.actif){camCouper();CAM.actif=false;camFermer();Object.assign(CAM,{lui:false,luiId:null,essais:0,echec:false,err:""})}
-}
-
 /* ---------- 4. SALON ---------- */
 const SID=rnd(8);let CID=lire("cid");if(!CID){CID=rnd(12);ecrire("cid",CID)}
 let monNom=lire("nom",""),salon=null,S=null,vuL=0,complet=false,toque=null,file=[],seq=0,ecran="",brouillon=null,debutAttente=Date.now();
@@ -745,7 +628,6 @@ function salut(){if(!salon||!cle)return;if(hote())envoi({k:"hb",v:S.v,ep:S.ep,g:
 function fete(avant){if(S.g&&S.g.fin&&!avant){const w=S.g.fin.w;["🎉","✨",w===moi()||w===null?"🥳":"😭","🎊"].forEach((e,i)=>setTimeout(()=>vole(e),i*130))}}
 
 function message(m){
-  if(m.k==="cam"||m.k==="rtc")return S&&!complet?camMessage(m):0;
   if(m.k==="fx"){if(complet||hote()&&m.cid!==S.guest)return;vole(m.e);return}
   if(m.k==="live"){if(hote()&&m.cid!==S.guest)return;D.live=m.t;if(S&&S.jeu==="dessin"&&D.tout)D.tout();return}
   if(hote()){
@@ -804,7 +686,6 @@ function dessine(){
   if(cle!==dernier){el.innerHTML=h;dernier=cle;scrollTo(0,0)}
   else{const t=document.createElement("template");t.innerHTML=h;const d=document.createElement("div");d.append(t.content);fondre(el,d)}
   if(S&&S.g&&!ecran){const j=trouve(S.jeu);if(j&&j.apres&&!S.g.fin)j.apres(el,S.g,moi())}
-  camRegler();
 }
 const entete=()=>{const m=moi(),l=enLigne(),pastille=(i,on)=>`<div class="who"><span class="dot c${i}${on?"":" off"}">${esc([...nom(i)][0]||"?").toUpperCase()}</span><div><b>${esc(i===1&&!S.noms[1]?"…":nom(i))}</b><small>${i===m?"toi":on?"en ligne":"absent"}</small></div></div>`;
   return `<header class="top">${pastille(0,m===0||l)}<div class="score">${S.sc[0]} : ${S.sc[1]}</div>${pastille(1,m===1||l)}</header>`};
@@ -825,7 +706,7 @@ function page(){
   if(S.jeu){
     const j=trouve(S.jeu);
     h+=`<div class="bar"><b>${j?esc(j.emoji+" "+j.nom):""}</b><button class="btn alt small" data-m='{"t":"quit"}'>Quitter le jeu</button></div>`;
-    if(!j)return h+`<p>Ce jeu est nouveau : recharge la page pour l'avoir.</p>`;
+    if(!j)return h+`<p>Ce jeu n'est pas disponible ici. Recharge la page ou quitte le jeu pour en choisir un autre.</p>`;
     const f=S.g.fin,m=moi();
     if(f)h+=`<div class="card center"><div class="big">${f.w===null?"🤝":f.w===m?"🏆":"🫠"}</div><h2>${f.w===null?"Partie terminée":f.w===m?"Tu gagnes !":esc(nom(f.w))+" gagne !"}</h2><p>${esc(f.txt)}</p><button class="btn" data-m="${esc(JSON.stringify({t:"start",id:S.jeu}))}">Rejouer</button><button class="btn alt" data-m='{"t":"quit"}'>Choisir un autre jeu</button></div>`;
     h+=`<section>${j.vue(S.g,m)}</section>`;
