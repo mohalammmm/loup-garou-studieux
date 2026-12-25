@@ -76,6 +76,10 @@ canvas{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:20p
 .nt{background:var(--card);border-radius:18px;padding:12px;margin:10px 0}.nt>b{font-size:15px}.nt>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .rep{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:46px;padding:8px 10px;border-radius:12px;background:#fff;text-align:left;font-weight:700;font-size:16px;min-width:0;line-height:1.15}
 .rep span{min-width:0;overflow-wrap:anywhere}.rep em{font-style:normal;font-weight:800;color:var(--ok);flex:none}.rep.non span{text-decoration:line-through;opacity:.6}.rep.non em{color:#b3200a}button.rep{box-shadow:inset 0 0 0 2px var(--line)}
+.im{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}.im span{background:#fff;border-radius:22px;height:min(34vw,150px);display:grid;place-items:center;font-size:min(20vw,88px);line-height:1}
+.lt{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:12px}.lt span{width:27px;height:36px;border-radius:8px;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:19px}.lt i{width:10px}.lt .vu{background:var(--ok);color:#fff}
+.podium{width:100%;text-align:left;background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;margin:0 0 16px;display:block}.podium b{display:block;font-size:18px;font-weight:800}.podium span{font-size:15px}
+.jr{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;display:flex;gap:12px;align-items:center}.jr>b{font-size:28px;width:38px;text-align:center;flex:none}.jr>div{flex:1;min-width:0}.jr strong{font-size:19px;overflow-wrap:anywhere}.jr small{display:block;color:var(--soft);font-size:14px;line-height:1.35}.jr em{font-style:normal;font-weight:800;font-size:24px;text-align:right;line-height:1}.jr em small{font-weight:500}
 .big{font-size:60px;line-height:1.1}.pack{display:flex;gap:8px;align-items:center;margin:8px 0}.pack>span{flex:1;min-width:0}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.fly{animation:none;opacity:0}}
 </style>
@@ -242,6 +246,104 @@ const PLATS={
   "🔥 Les connus":`Pâtes au saumon,Tasty crousty,Pâtes bolognaise,Pâtes carbonara,Pâtes au pesto,Lasagnes,Gnocchis,Risotto,Pizza 4 fromages,Pizza margherita,Tacos français,Kebab,Burger,Smash burger,Hot-dog,Nuggets,Tenders,Wings,Loaded fries,Poke bowl,Sushi,Ramen,Pad thaï,Nems,Riz cantonais,Poulet curry,Butter chicken,Cheese naan,Fajitas,Chili con carne,Fish and chips,Salade César,Bagel,Wrap au poulet`
 };for(const k in PLATS)PLATS[k]=PLATS[k].split(",");
 
+// Quatre images, un mot : "Mot/autre réponse acceptée|image image image image"
+const IMAGES=`Glace|🍦 🧊 ⛸️ 🪞
+Avocat|🥑 ⚖️ 👩‍⚖️ 🥗
+Souris|🐭 🖱️ 🧀 🐈
+Orange|🍊 🟠 🧡 🏀
+Étoile|⭐ 🌠 🎄 🤩
+Carte|🗺️ 💳 🃏 💌
+Feuille|🍁 📄 🌿 🍂
+Main|✋ 👏 🤝 🧤
+Clé/clef|🔑 🎼 🔧 🔐
+Temps|⏰ ⛅ ⏳ 🌦️
+Cœur|💘 💓 ♥️ 🥰
+Bouchon|🚗 🚦 🍾 🍷
+Mariage|👰 🤵 💍 💒
+Anniversaire|🎂 🎁 🎈 🥳
+Noël|🎄 🎅 🎁 ❄️
+Hiver|❄️ ⛄ 🧣 🎿
+Été|☀️ 🏖️ 🍉 😎
+Automne|🍂 🍁 🌰 🎃
+Printemps|🌸 🐣 🌷 🦋
+École|🎒 📚 🏫 ✏️
+Cinéma|🎬 🍿 🎥 🎟️
+Musique|🎵 🎧 🎸 🎤
+Voyage|✈️ 🧳 🗺️ 🛂
+Amour|❤️ 💋 💑 💌
+Nuit|🌙 🌃 🦉 😴
+Feu|🔥 🚒 🏕️ 🚦
+Pirate|🏴‍☠️ 🦜 🗺️ 💰
+Espace|🚀 🪐 👩‍🚀 🛸
+Police|🚓 👮 🚨 🚔
+Hôpital|🏥 🚑 💉 👩‍⚕️
+Ferme|🚜 🐄 🐓 🌾
+Jungle|🦜 🐒 🌴 🐅
+Désert|🐪 🌵 ☀️ 🏜️
+Maroc|🇲🇦 🐪 🕌 🍵
+Paris|🗼 🥐 🇫🇷 🎨
+Italie|🍕 🍝 🛵 🇮🇹
+Japon|🍣 🗾 🌸 🎎
+Football/foot|⚽ 🥅 🏟️ 👟
+Boxe|🥊 🤕 🔔 🏆
+Natation|🏊 🥽 🩱 💦
+Musculation/muscu|🏋️ 💪 🥤 🍗
+Champion/championne|🏆 🥇 👑 💪
+Roi|👑 🏰 🦁 ♟️
+Miel|🍯 🐝 🐻 🌼
+Chocolat|🍫 🍩 🐰 ☕
+Fromage|🧀 🐭 🐄 🍕
+Œuf|🥚 🍳 🐣 🐔
+Pomme|🍎 🍏 🥧 🐛
+Piment|🌶️ 🥵 🔥 🇲🇽
+Petit déjeuner|🥐 ☕ 🥣 🌅
+Restaurant/resto|🍽️ 👨‍🍳 🍷 🧾
+Téléphone|📱 ☎️ 📞 🤳
+Argent|💰 💶 🤑 🏦
+Voiture|🚗 ⛽ 🛣️ 🏎️
+Pluie|🌧️ ☔ 🐸 💧
+Orage/tempête|⛈️ ⚡ 🌩️ 💨
+Peur|😱 👻 🕷️ 🎢
+Colère|😡 🤬 🌋 💢
+Secret|🤫 🤐 🔒 🕵️
+Magie|🪄 🎩 🐇 🔮
+Chance|🍀 🎰 🎲 🐞
+Halloween|🎃 👻 🍬 🧛
+Vampire|🧛 🦇 🩸 🧄
+Zoo|🦁 🐘 🦒 🎟️
+Cirque|🎪 🤡 🤹 🐘
+Plage|🏖️ 👙 🐚 🕶️
+Camping|⛺ 🔥 🌲 🔦
+Montagne|⛰️ 🎿 🐐 🥾
+Jardin|🌻 🌳 🐌 👩‍🌾
+Bébé|👶 🍼 🧸 🚼
+Coiffeur/coiffeuse|💇 ✂️ 💈 💆
+Dentiste|🦷 🪥 😬 👩‍⚕️
+Vol|🕊️ ✈️ 🦹 💰
+Rouge|🍓 ❤️ 🚒 🌹
+Vert|🐸 🌿 🥦 🟢
+Blanc|☁️ 🐑 🥛 👰
+Aiguille|🧵 💉 🌲 🕰️
+Pièce|🪙 🎭 🧩 🛋️
+Batterie|🔋 🥁 🚗 📱
+Cadre|🖼️ 👔 🚲 📸
+Baguette|🥖 🪄 🥢 🥁
+Pêche|🍑 🎣 🐟 🧃
+Bar|🍸 🐟 🍺 🎶
+Couronne|👑 🦷 🎄 🤴
+Palme|🌴 🤿 🎬 🦆
+Note|🎵 📝 🏫 🎼
+Bouton|🔘 👔 🎮 🌹
+Langue|👅 🗣️ 🇬🇧 😛
+Opération|➕ 🏥 ➗ 🩺
+Filet|🥅 🎣 🥩 🎾
+Course|🏃 🛒 🏎️ 🐎
+Bulle|💬 🐠 🍾 🛁
+Toile|🕷️ 🎨 🎬 ⛺
+Prise|🔌 🧗 🥋 📸
+Racine|🌳 ➗ 🥕 💇
+Tour|🗼 ♟️ 🎠 🚴`;
+
 /* ---------- Outils ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -335,6 +437,33 @@ const devine=(o,groupes,mot)=>{
     return h;
   }}};
 jeu(devine({id:"plat",nom:"Devine mon plat",emoji:"🍽️",couleur:"#ffc48a",desc:"Choisis un plat secret, l'autre doit le trouver."},()=>PLATS,"Ton plat"));
+
+jeu({id:"images",nom:"Quatre images, un mot",emoji:"🖼️",couleur:"#ffd98f",desc:"Quel mot relie les quatre ? Le plus rapide marque.",
+  debut:({piocher})=>({q:piocher("images",lignes(IMAGES),10),i:0,s:[0,0],w:null,e:[null,null],pas:[false,false],ind:[]}),
+  jouer(g,q,a,{gagne}){
+    if(g.fin||a.i!==g.i)return;
+    const mots=g.q[g.i].split("|")[0].split("/");
+    if(g.w===null){
+      if(a.essai){if(mots.some(m=>simple(m)===simple(a.essai))){g.w=q;g.s[q]++}else g.e[q]=String(a.essai).slice(0,30)}
+      else if(a.indice){const r=[...mots[0]].map((_,k)=>k).filter(k=>mots[0][k]!==" "&&!g.ind.includes(k));if(r.length>1)g.ind.push(melange(r)[0])}
+      else if(a.passe){g.pas[q]=true;if(g.pas[0]&&g.pas[1])g.w=-1}
+    }else if(a.suite){
+      if(g.i+1>=g.q.length){const w=g.s[0]===g.s[1]?null:g.s[0]>g.s[1]?0:1;g.fin={w,txt:`${nom(0)} ${g.s[0]}, ${nom(1)} ${g.s[1]}.`};if(w!==null)gagne(w)}
+      else Object.assign(g,{i:g.i+1,w:null,e:[null,null],pas:[false,false],ind:[]});
+    }
+  },
+  vue(g,me){
+    if(g.fin)return"";
+    const[m,im]=g.q[g.i].split("|"),mot=m.split("/")[0],lui=esc(nom(1-me)),i=g.i,fini=g.w!==null;
+    return `<div class="bar soft"><span>${i+1} sur ${g.q.length}</span><span>${esc(nom(0))} ${g.s[0]}, ${esc(nom(1))} ${g.s[1]}</span></div>
+    <div class="im">${im.split(" ").map(x=>`<span>${x}</span>`).join("")}</div>
+    <div class="lt" aria-label="${fini?esc(mot):mot.replace(/ /g,"").length+" lettres"}">${[...mot].map((l,k)=>l===" "?"<i></i>":`<span class="${fini||g.ind.includes(k)?"vu":""}">${fini||g.ind.includes(k)?esc(l.toUpperCase()):""}</span>`).join("")}</div>`+
+    (fini?`<h2 class="center">${g.w<0?"Personne ! 😅":g.w===me?"Bien joué, point pour toi ⚡":lui+" a trouvé ⚡"}</h2>`+coup(i+1<g.q.length?"Images suivantes":"Voir le résultat",{i,suite:1})
+    :`<form class="row" data-f="images" data-i="${i}"><input name="v" maxlength="30" autocomplete="off" autocorrect="off" placeholder="Ton mot" aria-label="Ton mot"><button class="btn small">Valider</button></form>
+      <div class="log soft">${g.e[me]?`« ${esc(g.e[me])} », non.`:""} ${g.e[1-me]?`${lui} a tenté « ${esc(g.e[1-me])} ».`:""} ${g.pas[1-me]&&!g.pas[me]?lui+" veut passer.":""}</div>
+      <div class="row">${coup("💡 Une lettre pour nous deux",{i,indice:1},"btn alt small")}${coup(g.pas[me]?"On attend "+lui:"Passer",{i,passe:1},"btn alt small",g.pas[me]?"disabled":"")}</div>`);
+  }
+});
 
 /* Petit bac. Pour ajouter une catégorie : une ligne de plus ici. */
 const BAC=[["Prénom","👤"],["Ville","🏙️"],["Pays","🌍"],["Métier","💼"],["Plat","🍽️"],["Sport","🏅"],["Animal","🐾"],["Marque","🏷️"],["Film ou série","🎬"],["Surnom pour l'autre","💕"]];
@@ -691,7 +820,7 @@ const SID=rnd(8);let CID=lire("cid");if(!CID){CID=rnd(12);ecrire("cid",CID)}
 let monNom=lire("nom",""),salon=null,S=null,vuL=0,complet=false,toque=null,file=[],seq=0,ecran="",brouillon=null,debutAttente=Date.now();
 const hote=()=>salon&&salon.hote, moi=()=>hote()?0:1, enLigne=()=>Date.now()-vuL<13000;
 const nom=i=>(S&&S.noms[i])||(i===0?"Joueur 1":"Joueur 2");
-const neuf=()=>({ep:Date.now(),v:0,noms:[monNom,null],guest:null,sc:[0,0],jeu:null,g:null,premier:0,packs:[],vu:{},acks:{}});
+const neuf=()=>({ep:Date.now(),v:0,noms:[monNom,null],guest:null,sc:[0,0],jeu:null,g:null,premier:0,packs:[],vu:{},acks:{},joueurs:{}});
 const garder=()=>{ecrire("salon",salon);ecrire("hote."+salon.id,salon.hote);if(S)ecrire("etat."+salon.id,S)};
 const lien=()=>location.href.split("#")[0]+"#"+salon.id+"."+salon.k;
 
@@ -700,6 +829,23 @@ function piocher(cat,liste,n){
   if(r.length<n){v=[];r=liste}
   const t=melange(r).slice(0,n);S.vu[cat]=[...v,...t];return t;
 }
+/* Classement : une fiche par prénom, gardée dans le salon.
+   Victoire 3 points, égalité ou jeu coopératif 1 point, défaite 0. */
+const cleNom=n=>"j:"+String(n).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const fiche=n=>S.joueurs[cleNom(n)]||(S.joueurs[cleNom(n)]={nom:n,co:0,vu:0,pts:0,v:0,n:0,pj:{}});
+function reprise(){ // salon créé avant le classement : on reprend les victoires déjà gagnées
+  if(S.joueurs)return;S.joueurs={};
+  S.noms.forEach((n,i)=>{if(n)Object.assign(fiche(n),{v:S.sc[i],n:S.sc[0]+S.sc[1],pts:3*S.sc[i]})});
+}
+function enregistrer(id,w){S.noms.forEach((n,i)=>{if(!n)return;const f=fiche(n),p=f.pj[id]||(f.pj[id]=[0,0]);f.n++;p[1]++;if(w===i){f.v++;p[0]++;f.pts+=3}else if(w===null)f.pts++})}
+function pointer(){ // qui est là ? compte une connexion après 30 min d'absence
+  if(!S||!hote()||!monNom)return;reprise();let neuve=false;
+  const t=Date.now();[0,1].forEach(i=>{if(!S.noms[i]||i&&!enLigne())return;const f=fiche(S.noms[i]);if(t-f.vu>18e5){f.co++;neuve=true}f.vu=t;f.nom=S.noms[i]});
+  if(neuve)commit();else if(t-(pointer.t||0)>6e4){pointer.t=t;garder()}
+}
+const classes=()=>Object.values(S.joueurs||{}).sort((a,b)=>b.pts-a.pts||b.v-a.v||a.n-b.n);
+const victoires=i=>{const f=S.noms[i]&&(S.joueurs||{})[cleNom(S.noms[i])];return f?f.v:S.sc[i]};
+const quand=t=>{if(!t)return"jamais vu";const j=x=>new Date(x).setHours(0,0,0,0),d=Math.round((j(Date.now())-j(t))/864e5);return d<=0?"aujourd'hui":d===1?"hier":"le "+new Date(t).toLocaleDateString("fr-FR")};
 // Seul l'hôte applique les coups ; l'autre téléphone reçoit l'état complet.
 function appliquer(q,m){
   if(m.t==="start"){const j=trouve(m.id);if(!j)return;S.jeu=m.id;S.premier=1-S.premier;S.g=j.debut({premier:S.premier,piocher})}
@@ -707,15 +853,16 @@ function appliquer(q,m){
   else if(m.t==="nom")S.noms[q]=String(m.n).slice(0,16);
   else if(m.t==="pack"&&GENRES[m.p.genre]&&Array.isArray(m.p.l)&&m.p.l.length){const p={id:String(m.p.id),nom:String(m.p.nom).slice(0,30),emoji:String(m.p.emoji||"").slice(0,8),genre:m.p.genre,l:m.p.l.slice(0,200).map(x=>String(x).slice(0,200))},i=S.packs.findIndex(x=>x.id===p.id);i<0?S.packs.push(p):S.packs[i]=p}
   else if(m.t==="suppr"){S.packs=S.packs.filter(p=>p.id!==m.id);if(S.jeu==="x"+m.id){S.jeu=null;S.g=null}}
-  else if(m.t==="g"&&S.g){const j=trouve(S.jeu);if(j)j.jouer(S.g,q,m.a,{gagne:w=>S.sc[w]++,piocher})}
+  else if(m.t==="g"&&S.g){const j=trouve(S.jeu);if(j){const av=S.g.fin;j.jouer(S.g,q,m.a,{gagne:w=>S.sc[w]++,piocher});if(!av&&S.g.fin){reprise();enregistrer(S.jeu,S.g.fin.w)}}}
+  else if(m.t==="oubli"&&S.joueurs&&!S.noms.some(n=>n&&cleNom(n)===m.c))delete S.joueurs[m.c];
 }
-function commit(){S.v++;garder();envoi({k:"st",s:S});dessine()}
+function commit(){if(S.jeu&&ecran==="classement")ecran="";S.v++;garder();envoi({k:"st",s:S});dessine()}
 function action(m){
   if(hote()){const f=S.g&&S.g.fin;appliquer(0,m);commit();fete(f)}
   else{file.push({n:++seq,m});pousse()}
 }
 const pousse=()=>{if(file.length)envoi({k:"act",f:file[0].n,l:file})};
-function salut(){if(!salon||!cle)return;if(hote())envoi({k:"hb",v:S.v,ep:S.ep,g:S.guest});else envoi({k:"hi",n:monNom,v:S?S.v:-1,ep:S?S.ep:0})}
+function salut(){if(!salon||!cle||!monNom)return;if(hote())envoi({k:"hb",v:S.v,ep:S.ep,g:S.guest});else envoi({k:"hi",n:monNom,v:S?S.v:-1,ep:S?S.ep:0})}
 function fete(avant){if(S.g&&S.g.fin&&!avant){const w=S.g.fin.w;["🎉","✨",w===moi()||w===null?"🥳":"😭","🎊"].forEach((e,i)=>setTimeout(()=>vole(e),i*130))}}
 
 function message(m){
@@ -727,7 +874,8 @@ function message(m){
       if(!S.guest){S.guest=m.cid;toque=null}
       if(S.guest!==m.cid){toque={cid:m.cid,n:m.n};envoi({k:"non",a:m.cid});return dessine()}
       const la=enLigne();vuL=Date.now();
-      if(S.noms[1]!==m.n){S.noms[1]=String(m.n).slice(0,16);return commit()}
+      if(m.n&&S.noms[1]!==m.n){S.noms[1]=String(m.n).slice(0,16);pointer();return commit()}
+      pointer();
       if(m.ep!==S.ep||m.v<S.v)envoi({k:"st",s:S});
       if(!la)dessine();
     }else if(m.k==="act"&&m.cid===S.guest){
@@ -743,13 +891,13 @@ function message(m){
     else if(m.k==="st"){
       if(m.s.guest!==CID)return;
       vuL=Date.now();complet=false;if(S&&(m.s.ep<S.ep||m.s.ep===S.ep&&m.s.v<S.v))return;
-      const f=S&&S.g&&S.g.fin,meme=S&&S.v===m.s.v&&S.ep===m.s.ep;S=m.s;
+      const f=S&&S.g&&S.g.fin,meme=S&&S.v===m.s.v&&S.ep===m.s.ep;S=m.s;if(S.jeu&&ecran==="classement")ecran="";
       const a=S.acks[SID];if(a!==undefined)file=file.filter(x=>x.n>a);
       if(!meme)garder();dessine();if(!meme)fete(f);
     }
   }
 }
-setInterval(()=>{if(salon){salut();const l=enLigne();if(l!==setInterval.l){setInterval.l=l;dessine()}else if(!S)dessine()}},4000);
+setInterval(()=>{if(salon){salut();pointer();const l=enLigne();if(l!==setInterval.l){setInterval.l=l;dessine()}else if(!S)dessine()}},4000);
 setInterval(pousse,1500);
 let cache=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cache=Date.now();return}if(!salon)return;if(Date.now()-cache>8000)relais.forEach(r=>r.relance());else salut()});
@@ -779,10 +927,11 @@ function dessine(){
   if(S&&S.g&&!ecran){const j=trouve(S.jeu);if(j&&j.apres&&!S.g.fin)j.apres(el,S.g,moi())}
 }
 const entete=()=>{const m=moi(),l=enLigne(),pastille=(i,on)=>`<div class="who"><span class="dot c${i}${on?"":" off"}">${esc([...nom(i)][0]||"?").toUpperCase()}</span><div><b>${esc(i===1&&!S.noms[1]?"…":nom(i))}</b><small>${i===m?"toi":on?"en ligne":"absent"}</small></div></div>`;
-  return `<header class="top">${pastille(0,m===0||l)}<div class="score">${S.sc[0]} : ${S.sc[1]}</div>${pastille(1,m===1||l)}</header>`};
+  return `<header class="top">${pastille(0,m===0||l)}<div class="score" title="Victoires">${victoires(0)} : ${victoires(1)}</div>${pastille(1,m===1||l)}</header>`};
 
 function page(){
-  if(!monNom||!salon){const inv=!!salon;return `<h1>${inv?"On joue ?":"À deux"}</h1><p>${inv?"Tu es invité(e) dans un salon de jeux privé. Il n'y a que deux places.":"Un salon de jeux privé, rien que pour vous deux. Tu crées le salon, tu envoies le lien, vous jouez."}</p>
+  if(!monNom||!salon){const inv=!!salon,e=inv&&(S||lire("etat."+salon.id)),connus=e&&e.joueurs?Object.values(e.joueurs).sort((a,b)=>b.vu-a.vu).slice(0,6):[];return `<h1>${inv?"On joue ?":"À deux"}</h1><p>${inv?"Tu es invité(e) dans un salon de jeux privé. Il n'y a que deux places.":"Un salon de jeux privé, rien que pour vous deux. Tu crées le salon, tu envoies le lien, vous jouez."}</p>
+    ${connus.length?`<div class="card"><p><b>Qui joue ?</b></p><div class="chips" style="margin:0">${connus.map(f=>`<button class="on" data-l="prenom" data-id="${esc(f.nom)}">${esc(f.nom)}</button>`).join("")}</div></div>`:""}
     <form class="card" data-f="entrer"><label for="n">Ton prénom</label><input id="n" name="v" maxlength="16" autocomplete="given-name" required value="${esc(monNom)}"><button class="btn" style="margin:0">${inv?"Entrer":"Créer notre salon"}</button></form>`}
   const co=relais.some(r=>r.ok);
   if(complet)return `<h1>Complet</h1><p>Les deux places sont prises. Si c'est bien toi, depuis un autre téléphone ou navigateur, demande à l'autre de te laisser entrer : une demande s'affiche sur son écran.</p>`;
@@ -792,6 +941,7 @@ function page(){
   if(toque&&hote())h+=`<div class="banner"><p>${esc(toque.n||"Quelqu'un")} veut entrer depuis un autre appareil, à la place de ${esc(nom(1))}.</p><button class="btn alt small" data-l="laisser">Laisser entrer</button> <button class="btn alt small" data-l="refuser">Refuser</button></div>`;
   h+=entete();
   if(ecran==="atelier")return h+atelier();
+  if(ecran==="classement")return h+classement();
   const l=enLigne();
   if(!S.noms[1]||!l)h+=`<div class="card">${S.noms[1]?`<h2>${esc(nom(1-moi()))} n'est pas là</h2><p class="soft">Le lien du salon reste toujours le même. Un petit rappel ?</p>`:`<h2>Invite ta moitié</h2><p class="soft">Envoie ce lien. Il n'y a que deux places, la première personne qui l'ouvre prend la deuxième.</p>`}<button class="btn" data-l="partager">Envoyer le lien</button></div>`;
   if(S.jeu){
@@ -802,11 +952,22 @@ function page(){
     if(f)h+=`<div class="card center"><div class="big">${f.w===null?"🤝":f.w===m?"🏆":"🫠"}</div><h2>${f.w===null?"Partie terminée":f.w===m?"Tu gagnes !":esc(nom(f.w))+" gagne !"}</h2><p>${esc(f.txt)}</p><button class="btn" data-m="${esc(JSON.stringify({t:"start",id:S.jeu}))}">Rejouer</button><button class="btn alt" data-m='{"t":"quit"}'>Choisir un autre jeu</button></div>`;
     h+=`<section>${j.vue(S.g,m)}</section>`;
   }else{
+    const cl=classes();
+    h+=`<button class="podium" data-l="classement"><b>🏆 Classement</b><span>${cl.some(f=>f.n)?cl.slice(0,3).map((f,i)=>`${i+1}. ${esc(f.nom)} ${f.pts} pt${f.pts>1?"s":""}`).join(" · "):"Jouez une partie pour le lancer."}</span></button>`;
     h+=`<h2>On joue à quoi ?</h2><div class="grid">${tousJeux().map(j=>`<button class="tile" style="--t:${j.couleur}" data-m="${esc(JSON.stringify({t:"start",id:j.id}))}"><i>${esc(j.emoji)}</i><b>${esc(j.nom)}</b><span>${esc(j.desc)}</span></button>`).join("")}
     <button class="tile" style="--t:#35102b;color:#fff" data-l="atelier"><i>🛠️</i><b>L'atelier</b><span>Inventez votre propre jeu.</span></button></div>
     <p style="margin-top:22px"><button class="btn alt small" data-l="partager">Renvoyer le lien</button> <button class="btn alt small" data-l="nouveau">Nouveau salon</button></p>`;
   }
   return h+`<nav class="react" aria-label="Réactions">${["❤️","😂","😘","😱","😡","👏"].map(e=>`<button data-r="${e}">${e}</button>`).join("")}</nav>`;
+}
+let oubli=null;
+function classement(){
+  const cl=classes(),ici=S.noms.filter(Boolean).map(cleNom),jeux=tousJeux().map(j=>[j,cl.filter(f=>f.pj[j.id])]).filter(x=>x[1].length),pl=(n,m)=>n+" "+m+(n>1?"s":"");
+  return `<div class="bar"><b>🏆 Classement</b><button class="btn alt small" data-l="fermer">Retour</button></div>`+
+  cl.map((f,i)=>{const c=cleNom(f.nom);return `<div class="jr"><b>${["🥇","🥈","🥉"][i]||i+1}</b><div><strong>${esc(f.nom)}</strong><small>${pl(f.v,"victoire")} sur ${pl(f.n,"partie")}</small><small>${pl(f.co,"connexion")}, ${ici.includes(c)&&(c===cleNom(monNom)||enLigne())?"en ligne":"vu "+quand(f.vu)}</small>${ici.includes(c)?"":`<button class="btn alt small" style="background:var(--bg);margin-top:8px" data-l="oubli" data-id="${esc(c)}">${oubli===c?"Sûr ?":"Retirer"}</button>`}</div><em>${f.pts}<small>pts</small></em></div>`}).join("")+
+  `<p class="soft" style="font-size:15px">Victoire : 3 points. Égalité ou jeu à faire ensemble : 1 point chacun.</p>`+
+  (jeux.length?`<h3>Jeu par jeu</h3>`+jeux.map(([j,l])=>`<div class="nt"><b>${esc(j.emoji+" "+j.nom)}</b><p style="margin:4px 0 0">${l.some(f=>f.pj[j.id][0])?[...l].sort((a,b)=>b.pj[j.id][0]-a.pj[j.id][0]).map(f=>`${esc(f.nom)} ${f.pj[j.id][0]}`).join(" · ")+` <span class="soft">(victoires)</span>`:`<span class="soft">${pl(Math.max(...l.map(f=>f.pj[j.id][1])),"partie")}, pas encore de victoire</span>`}</p></div>`).join(""):"")+
+  `<h3>Quelqu'un d'autre joue sur ce téléphone ?</h3><button class="btn alt" data-l="changer">Changer de prénom</button>`;
 }
 function atelier(){
   const b=brouillon||{genre:"cartes",nom:"",emoji:"",l:[]},G=GENRES[b.genre];
@@ -831,17 +992,22 @@ document.addEventListener("click",async e=>{
   if(d.l==="laisser"&&toque){S.guest=toque.cid;S.noms[1]=toque.n;toque=null;vuL=Date.now();commit()}
   if(d.l==="refuser"){toque=null;dessine()}
   if(d.l==="atelier"){ecran="atelier";brouillon=null;dernier="";dessine()}
+  if(d.l==="classement"){ecran="classement";oubli=null;dernier="";dessine()}
+  if(d.l==="oubli"){if(oubli===d.id){oubli=null;action({t:"oubli",c:d.id})}else{oubli=d.id;dessine()}}
+  if(d.l==="changer"){ecran="";monNom="";dessine()}
+  if(d.l==="prenom"){monNom=d.id;ecrire("nom",monNom);debutAttente=Date.now();entrer()}
   if(d.l==="fermer"){ecran="";dessine()}
   if(d.l==="modif"){brouillon=S.packs.find(p=>p.id===d.id);dernier="";dessine()}
   if(d.l==="suppr"){if(suppr===d.id){suppr=null;action({t:"suppr",id:d.id})}else{suppr=d.id;dessine()}}
   if(d.l==="reprendre"){salon.hote=true;S=lire("etat."+salon.id)||neuf();S.ep=Date.now();S.guest=null;S.noms=[monNom,null];garder();salut();dessine()}
-  if(d.l==="nouveau"){if(Date.now()-nouveauOk<5000)creer(S.packs);else{nouveauOk=Date.now();b.textContent="L'ancien lien sera coupé. Sûr ?"}}
+  if(d.l==="nouveau"){if(Date.now()-nouveauOk<5000)creer(S.packs,S.joueurs);else{nouveauOk=Date.now();b.textContent="L'ancien lien sera coupé. Sûr ?"}}
 });
 document.addEventListener("change",e=>{if(e.target.id==="pg"){const f=e.target.form;brouillon={...(brouillon||{}),genre:f.genre.value,nom:f.nom.value,emoji:f.emoji.value,l:f.l.value.split("\n")};dernier="";dessine()}});
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target,k=f.dataset.f,v=f.v?f.v.value.trim():"";
   if(k==="entrer"&&v){monNom=v;ecrire("nom",v);debutAttente=Date.now();salon?entrer():creer()}
   if(k==="essai"&&v){f.v.value="";action({t:"g",a:{essai:v}})}
+  if(k==="images"&&v){f.v.value="";action({t:"g",a:{i:+f.dataset.i,essai:v}})}
   if(k==="nombre"&&NB.test(v)){const i=f.dataset.i;action({t:"g",a:i==="choix"?{v}:{v,n:+i.slice(1)}})}
   if(k==="question"&&v)action({t:"g",a:{n:+f.dataset.i,q:v}});
   if(k==="devine"&&v)action({t:"g",a:{n:+f.dataset.i.slice(1),devine:v}});
@@ -852,8 +1018,8 @@ document.addEventListener("submit",e=>{
     if(!l.length||!f.nom.value.trim())return;
     action({t:"pack",p:{id:(brouillon&&brouillon.id)||rnd(6),nom:f.nom.value.trim(),emoji:f.emoji.value.trim(),genre:g,l}});ecran="";brouillon=null;dessine()}
 });
-function creer(packs){salon={id:rnd(14),k:b64(crypto.getRandomValues(new Uint8Array(16))),hote:true};S=neuf();if(packs)S.packs=packs;vuL=0;toque=null;garder();history.replaceState(0,"",lien());connecter();dessine()}
-function entrer(){S=lire("etat."+salon.id)||(hote()?neuf():null);if(hote()&&S.noms[0]!==monNom){S.noms[0]=monNom;S.v++}garder();history.replaceState(0,"",lien());connecter();dessine()}
+function creer(packs,joueurs){salon={id:rnd(14),k:b64(crypto.getRandomValues(new Uint8Array(16))),hote:true};S=neuf();if(packs)S.packs=packs;if(joueurs)S.joueurs=joueurs;vuL=0;toque=null;garder();history.replaceState(0,"",lien());connecter();pointer();dessine()}
+function entrer(){S=lire("etat."+salon.id)||(hote()?neuf():null);if(hote()&&S.noms[0]!==monNom){S.noms[0]=monNom;S.v++}garder();pointer();history.replaceState(0,"",lien());connecter();dessine()}
 function depart(){
   const m=location.hash.slice(1).match(/^([a-z0-9]{14})\.([\w-]{22})$/),s=lire("salon");
   if(m)salon=s&&s.id===m[1]?s:{id:m[1],k:m[2],hote:!!lire("hote."+m[1])};else salon=s;
