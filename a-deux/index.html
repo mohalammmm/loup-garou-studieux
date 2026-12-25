@@ -80,6 +80,13 @@ canvas{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius:20p
 .lt{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:12px}.lt span{width:27px;height:36px;border-radius:8px;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:19px}.lt i{width:10px}.lt .vu{background:var(--ok);color:#fff}
 .podium{width:100%;text-align:left;background:var(--ink);color:#fff;border-radius:20px;padding:14px 18px;margin:0 0 16px;display:block}.podium b{display:block;font-size:18px;font-weight:800}.podium span{font-size:15px}
 .jr{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;display:flex;gap:12px;align-items:center}.jr>b{font-size:28px;width:38px;text-align:center;flex:none}.jr>div{flex:1;min-width:0}.jr strong{font-size:19px;overflow-wrap:anywhere}.jr small{display:block;color:var(--soft);font-size:14px;line-height:1.35}.jr em{font-style:normal;font-weight:800;font-size:24px;text-align:right;line-height:1}.jr em small{font-weight:500}
+.dz{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}.dz p{font-size:14px;margin:0 0 4px}
+.dg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.dg.mini{grid-template-columns:repeat(4,36px);gap:4px}
+.ct{display:grid;place-items:center;border-radius:14px;height:min(19vw,78px);padding:0;font-weight:800;font-size:28px;background:var(--ink);color:#fff;font-variant-numeric:tabular-nums}
+.mini .ct{height:40px;border-radius:9px;font-size:17px}.ct.dos{background:var(--ink) radial-gradient(circle,#ff9db8 0 14%,transparent 15%)}
+.ct.n0{background:#0b7a4b;color:#fff}.ct.n1{background:#a8ebc9;color:var(--ink)}.ct.n2{background:#ffe27a;color:var(--ink)}.ct.n3{background:#ffab5c;color:var(--ink)}.ct.n4{background:#d3300f;color:#fff}
+.ct.vide{background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--line)}.ct.der{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.7)}}
+button.ct.act{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--p1)}.tas{display:flex;gap:10px}.tas div{text-align:center;font-size:13px}.tas .ct{width:66px;height:84px;margin-bottom:4px}
 .big{font-size:60px;line-height:1.1}.pack{display:flex;gap:8px;align-items:center;margin:8px 0}.pack>span{flex:1;min-width:0}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.fly{animation:none;opacity:0}}
 </style>
@@ -437,6 +444,83 @@ const devine=(o,groupes,mot)=>{
     return h;
   }}};
 jeu(devine({id:"plat",nom:"Devine mon plat",emoji:"🍽️",couleur:"#ffc48a",desc:"Choisis un plat secret, l'autre doit le trouver."},()=>PLATS,"Ton plat"));
+
+/* Douze cartes : 150 cartes de -2 à 12, le plus petit total gagne. Grille de 3 lignes sur 4 colonnes. */
+const PAQUET=[-2,-2,-2,-2,-2,...Array(15).fill(0),...[-1,1,2,3,4,5,6,7,8,9,10,11,12].flatMap(v=>Array(10).fill(v))];
+const dzVu=m=>m.reduce((t,c)=>t+(c.u&&!c.x?c.v:0),0);
+const dzColonnes=(g,q)=>{for(let c=0;c<4;c++){const l=[c,c+4,c+8].map(k=>g.m[q][k]);if(l.every(x=>x.u&&!x.x&&x.v===l[0].v)){l.forEach(x=>{x.x=1;g.df.push(x.v)});g.col=q}}};
+const dzManche=g=>{const p=melange(PAQUET),d=()=>Array.from({length:12},()=>({v:p.pop(),u:0,x:0}));
+  Object.assign(g,{etat:"retourne",r:g.r+1,m:[d(),d()],df:[p.pop()],pi:p,main:null,doit:false,ferme:null,der:null,col:null,pts:null,dbl:false})};
+jeu({id:"douze",nom:"Douze cartes",emoji:"🎴",couleur:"#b8d8ff",desc:"Façon Skyjo : échange tes cartes, garde le plus petit total.",
+  debut:()=>({etat:"reglage",max:50,r:0,n:0,t:0,tot:[0,0],prem:null}),
+  jouer(g,q,a,{gagne}){
+    if(g.fin)return;
+    if(g.etat==="reglage"){if([0,50,100].includes(a.max)){g.max=a.max;dzManche(g)}return}
+    if(g.etat==="bilan"){
+      if(a.suite!==g.r)return;
+      if(Math.max(...g.tot)>=g.max){const w=g.tot[0]===g.tot[1]?null:g.tot[0]<g.tot[1]?0:1;g.fin={w,txt:`${nom(0)} ${g.tot[0]} points, ${nom(1)} ${g.tot[1]} points. Le plus petit total gagne.`};if(w!==null)gagne(w)}
+      else dzManche(g);
+      return;
+    }
+    const M=g.m[q],k=a.k,carte=Number.isInteger(k)&&M[k]&&!M[k].x?M[k]:null;
+    if(g.etat==="retourne"){
+      if(!carte||carte.u||M.filter(c=>c.u).length>=2)return;
+      carte.u=1;
+      if(g.m.every(m=>m.filter(c=>c.u).length===2)){
+        const[x,y]=g.m.map(dzVu);g.t=g.prem??(x===y?Math.random()*2|0:x>y?0:1);g.etat="tour";
+      }
+      return;
+    }
+    if(q!==g.t||a.n!==g.n)return;
+    const fini=()=>{
+      g.der=[q,k];g.col=null;dzColonnes(g,q);
+      if(g.ferme!==null)return bilan();
+      if(M.every(c=>c.u||c.x))g.ferme=q;
+      g.t=1-q;
+    },bilan=()=>{
+      g.m.forEach((m,s)=>{m.forEach(c=>c.u=1);dzColonnes(g,s)});
+      const p=g.m.map(dzVu),f=g.ferme;g.dbl=p[f]>=p[1-f]&&p[f]>0;if(g.dbl)p[f]*=2;
+      g.pts=p;g.tot=g.tot.map((x,i)=>x+p[i]);g.prem=f;g.etat="bilan";g.der=null;
+    };
+    if(g.doit){if(!carte||carte.u)return;g.n++;g.doit=false;carte.u=1;fini()}
+    else if(!g.main){
+      if(a.prend==="pioche"){if(!g.pi.length)g.pi=melange(g.df.splice(0,g.df.length-1));g.main={v:g.pi.pop(),d:0}}
+      else if(a.prend==="defausse"&&g.df.length)g.main={v:g.df.pop(),d:1};
+      else return;
+      g.n++;g.col=null;
+    }
+    else if(carte){g.n++;g.df.push(carte.v);carte.v=g.main.v;carte.u=1;g.main=null;fini()}
+    else if(a.jette){g.n++;g.df.push(g.main.v);g.doit=!g.main.d;g.main=null}
+  },
+  vue(g,me){
+    const lui=esc(nom(1-me)),n=g.n,coul=v=>"n"+(v<=0?0:v<=3?1:v<=7?2:v<=10?3:4);
+    const regles=`<details data-keep="regles" class="card" style="padding:14px 18px"><summary><b>Les règles</b></summary><p style="margin-top:10px">Tu as 12 cartes cachées, de -2 à 12. Le but : avoir le <b>moins de points</b>.</p>
+      <p>À ton tour, prends la carte de la défausse et échange-la contre une des tiennes, ou pioche. Une carte piochée s'échange aussi, ou se jette : dans ce cas, tu retournes une de tes cartes cachées.</p>
+      <p>Trois cartes identiques dans une <b>colonne</b> disparaissent : zéro point.</p>
+      <p style="margin:0">Quand l'un a tout retourné, l'autre joue un dernier tour. Attention : si celui qui a fini n'a pas le plus petit score, ses points sont <b>doublés</b>.</p></details>`;
+    if(g.etat==="reglage")return `<h2>On joue en combien ?</h2>`+coup("Une seule manche<em>Environ 5 minutes</em>",{max:0},"opt")+coup("Jusqu'à 50 points<em>Quelques manches</em>",{max:50},"opt")+coup("Jusqu'à 100 points<em>La vraie partie</em>",{max:100},"opt")+regles;
+    const face=(c,s,k,act)=>{const der=g.der&&g.der[0]===s&&g.der[1]===k?" der":"",cl="ct "+(c.x?"vide":c.u?coul(c.v)+der:"dos"),t=c.x?"✓":c.u?c.v:"",lb=`aria-label="Ligne ${(k>>2)+1}, colonne ${k%4+1} : ${c.x?"éliminée":c.u?c.v:"cachée"}"`;
+      return act&&!c.x?coup(t,{k,n},cl+" act",lb):`<div class="${cl}" role="img" ${lb}>${t}</div>`};
+    const moi=g.m[me],mesVues=moi.filter(c=>c.u).length,tour=g.etat==="tour"&&g.t===me;
+    const peut=c=>g.etat==="retourne"?mesVues<2&&!c.u:tour&&(g.main?true:g.doit&&!c.u);
+    const grille=(s,mini)=>`<div class="dg${mini?" mini":""}">${g.m[s].map((c,k)=>face(c,s,k,!mini&&!g.fin&&peut(c))).join("")}</div>`;
+    let info="",bas="";
+    if(g.etat==="retourne")info=mesVues<2?`<h2>Retourne ${mesVues?"encore 1 carte":"2 de tes cartes"}</h2>`:`<h2>On attend ${lui}…</h2>`;
+    else if(g.etat==="tour"){
+      info=tourDe(g.t,me)+(g.ferme!==null?`<div class="banner">${g.ferme===me?"Tu as tout retourné ! "+lui+" joue son dernier tour.":lui+" a tout retourné ! C'est ton dernier tour."}</div>`:"")+(g.col!==null?`<p><b>${g.col===me?"Colonne éliminée, bien joué ! 🎉":lui+" a éliminé une colonne !"}</b></p>`:"");
+      if(tour)info+=`<p class="soft" style="margin-bottom:8px">${g.doit?"Retourne une de tes cartes cachées.":g.main?"Touche une de tes cartes pour l'échanger.":"Pioche, ou prends la défausse."}</p>`;
+      if(tour&&g.main)bas=coup(g.main.d?"Reposer la carte":"Jeter et retourner une carte",{n,jette:1},"btn alt");
+    }
+    const haut=g.df[g.df.length-1],prend=tour&&!g.main&&!g.doit;
+    const pile=(t,quoi,cl,lb)=>prend?coup(t,{n,prend:quoi},"ct act "+cl,`aria-label="${lb}"`):`<div class="ct ${cl}" role="img" aria-label="${lb}">${t}</div>`;
+    const tas=g.main?`<div class="tas"><div><div class="ct ${coul(g.main.v)} der" style="width:92px;height:112px;font-size:44px" role="img" aria-label="Carte en main : ${g.main.v}">${g.main.v}</div>${tour?"En main":"Carte de "+lui}</div></div>`
+      :`<div class="tas"><div>${pile("","pioche","dos","Pioche")}Pioche</div><div>${haut===undefined?`<div class="ct vide"></div>`:pile(haut,"defausse",coul(haut),"Défausse : "+haut)}Défausse</div></div>`;
+    const totaux=`<div class="bar soft"><span>Manche ${g.r}${g.max?", jusqu'à "+g.max:""}</span><span>${esc(nom(0))} ${g.tot[0]}, ${esc(nom(1))} ${g.tot[1]}</span></div>`;
+    const bilan=g.pts?`<div class="card center"><h2>${g.fin?"Dernière manche":"Manche terminée"}</h2><p>Toi <b>${g.pts[me]}</b>, ${lui} <b>${g.pts[1-me]}</b></p>${g.dbl?`<p>${g.ferme===me?"Tu as":lui+" a"} fini sans avoir le plus petit score, points doublés ! 😬</p>`:""}${g.fin?"":coup(Math.max(...g.tot)>=g.max?"Voir le résultat":"Manche suivante",{suite:g.r})}</div>`:"";
+    return (g.fin?"":totaux)+bilan+info+`<div class="dz"><div><p><b>${lui}</b> <span class="soft">${dzVu(g.m[1-me])} points</span></p>${grille(1-me,true)}</div>${g.pts?"":tas}</div>
+      <div class="bar" style="margin-bottom:6px"><b>Tes cartes</b><span class="soft">${dzVu(moi)} points visibles</span></div>${grille(me)}${bas}`+(g.fin?"":`<div style="height:8px"></div>`+regles);
+  }
+});
 
 jeu({id:"images",nom:"Quatre images, un mot",emoji:"🖼️",couleur:"#ffd98f",desc:"Quel mot relie les quatre ? Le plus rapide marque.",
   debut:({piocher})=>({q:piocher("images",lignes(IMAGES),10),i:0,s:[0,0],w:null,e:[null,null],pas:[false,false],ind:[]}),
