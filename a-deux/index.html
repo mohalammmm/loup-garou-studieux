@@ -47,6 +47,7 @@ textarea{min-height:190px;resize:vertical}label{font-weight:700;font-size:15px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .opt{display:block;width:100%;text-align:left;border-radius:20px;padding:20px 18px;margin:10px 0;background:#fff;font-weight:700;font-size:19px;line-height:1.2;box-shadow:inset 0 0 0 2px var(--line)}
 .opt.on{background:var(--ink);color:#fff;box-shadow:none}.opt em{display:block;font-style:normal;font-size:14px;font-weight:500;margin-top:6px}
+.opt.bon{background:var(--ok);color:#fff;box-shadow:none}.opt.faux{background:#d3300f;color:#fff;box-shadow:none}
 .turn{display:inline-block;border-radius:99px;padding:6px 14px;color:#fff;font-weight:700;font-size:15px;margin-bottom:10px}
 .p4{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;background:#5a1f4a;border-radius:20px;padding:11px}
 .p4 button{aspect-ratio:1;border-radius:50%;background:var(--bg);padding:0;min-width:0}
@@ -906,6 +907,479 @@ function recu(p){const c=cle;fileR=fileR.then(async()=>{
   vus.add(m.mid);if(vus.size>600)vus.delete(vus.values().next().value);
   message(m)}).catch(e=>console.error(e))}
 
+/* Quiz : thème "#code|emoji|nom", puis une question par ligne "Question|bonne réponse|fausse|fausse|fausse" */
+const QUIZ=[];
+`#foot|⚽|Foot
+Combien de joueurs par équipe sont sur le terrain au début d'un match ?|11|10|12|9
+Quel pays a gagné la Coupe du monde 2018 ?|France|Croatie|Belgique|Brésil
+Quel pays a gagné la Coupe du monde 2022 ?|Argentine|France|Maroc|Croatie
+Contre qui la France a-t-elle gagné la finale de 1998 ?|Brésil|Italie|Argentine|Allemagne
+Qui a marqué deux buts de la tête en finale de la Coupe du monde 1998 ?|Zinedine Zidane|Thierry Henry|Youri Djorkaeff|Didier Deschamps
+Dans quel stade joue le FC Barcelone historiquement ?|Camp Nou|Santiago Bernabéu|San Siro|Old Trafford
+Dans quel stade joue l'Olympique de Marseille ?|Vélodrome|Parc des Princes|Geoffroy-Guichard|Roazhon Park
+Quel club joue au stade d'Anfield ?|Liverpool|Everton|Chelsea|Arsenal
+Quel club joue à Old Trafford ?|Manchester United|Manchester City|Leeds|Tottenham
+Quel club français a gagné la Ligue des champions en 1993 ?|Marseille|PSG|Monaco|Lyon
+En quelle année le PSG a-t-il gagné sa première Ligue des champions ?|2025|2020|2023|2015
+Quelle est la nationalité de Cristiano Ronaldo ?|Portugaise|Espagnole|Brésilienne|Italienne
+Quel joueur est surnommé « la Pulga » ?|Lionel Messi|Neymar|Diego Maradona|Luis Suárez
+Quel pays a gagné le plus de Coupes du monde avant 2026 ?|Brésil|Allemagne|Italie|Argentine
+À quelle distance du but se tire un penalty ?|11 mètres|9 mètres|12 mètres|16 mètres
+Combien de temps dure un match sans les prolongations ?|90 minutes|80 minutes|100 minutes|60 minutes
+Combien de temps durent les prolongations au total ?|30 minutes|20 minutes|15 minutes|45 minutes
+Quel pays africain a atteint les demi-finales de la Coupe du monde 2022 ?|Maroc|Sénégal|Cameroun|Ghana
+Quel est le surnom de l'équipe du Maroc ?|Les Lions de l'Atlas|Les Fennecs|Les Éléphants|Les Aigles
+Quel est le surnom de l'équipe d'Algérie ?|Les Fennecs|Les Pharaons|Les Lions indomptables|Les Aigles de Carthage
+Quel est le surnom de la Juventus ?|La Vieille Dame|Les Rouges|Les Merengue|Les Gunners
+Quel club est surnommé « les Gunners » ?|Arsenal|Chelsea|West Ham|Liverpool
+Dans quelle ville joue l'Inter ?|Milan|Rome|Turin|Naples
+Quel club allemand joue avec un célèbre « mur jaune » de supporters ?|Borussia Dortmund|Bayern Munich|Schalke 04|Leverkusen
+Qui a mis un coup de tête à Materazzi en finale 2006 ?|Zinedine Zidane|Patrick Vieira|Thierry Henry|Franck Ribéry
+Quel pays a gagné la Coupe du monde 2006 ?|Italie|France|Allemagne|Espagne
+Quel pays a gagné la Coupe du monde 2010 ?|Espagne|Pays-Bas|Allemagne|Uruguay
+Quel pays a gagné la Coupe du monde 2014 ?|Allemagne|Argentine|Brésil|Pays-Bas
+Quel joueur est célèbre pour la « Main de Dieu » ?|Diego Maradona|Pelé|Thierry Henry|Johan Cruyff
+Combien de buts Kylian Mbappé a-t-il marqués pendant la finale 2022, hors tirs au but ?|3|1|2|4
+Quel pays a gagné l'Euro 2016 en France ?|Portugal|France|Allemagne|Pays de Galles
+Quel pays a gagné l'Euro 2024 ?|Espagne|Angleterre|France|Allemagne
+Combien de changements une équipe peut-elle faire en Ligue 1 dans le temps réglementaire ?|5|3|4|6
+Que reçoit un joueur après deux cartons jaunes dans le même match ?|Un carton rouge|Une amende seulement|Un penalty contre lui|Rien du tout
+Comment appelle-t-on trois buts d'un même joueur dans un match ?|Un triplé|Un doublé|Un quintuplé|Un trio
+#cultg|🧠|Culture générale
+Combien y a-t-il de couleurs dans l'arc-en-ciel, selon la tradition ?|7|5|6|8
+Combien de cartes contient un jeu classique sans les jokers ?|52|54|48|32
+Combien de cases a un échiquier ?|64|100|48|81
+Qui a peint la Joconde ?|Léonard de Vinci|Michel-Ange|Picasso|Van Gogh
+Dans quel musée se trouve la Joconde ?|Le Louvre|Le musée d'Orsay|Le Prado|Le British Museum
+Quel peintre s'est coupé une partie de l'oreille ?|Van Gogh|Monet|Dalí|Picasso
+Qui a écrit « Les Misérables » ?|Victor Hugo|Émile Zola|Molière|Balzac
+Qui a écrit « Le Petit Prince » ?|Antoine de Saint-Exupéry|Jules Verne|Marcel Pagnol|Albert Camus
+Qui a écrit « Vingt mille lieues sous les mers » ?|Jules Verne|Alexandre Dumas|Victor Hugo|Jack London
+Qui a écrit « Roméo et Juliette » ?|William Shakespeare|Molière|Charles Dickens|Oscar Wilde
+Combien d'années y a-t-il dans un siècle ?|100|10|1 000|50
+Combien de jours compte une année bissextile ?|366|365|364|367
+Quel est le symbole de la paix parmi ces animaux ?|La colombe|L'aigle|Le lion|Le cygne
+Quelle est la monnaie du Japon ?|Le yen|Le yuan|Le won|Le baht
+Quelle est la monnaie du Royaume-Uni ?|La livre sterling|L'euro|Le dollar|La couronne
+Quel métal précieux a pour symbole chimique Au ?|L'or|L'argent|Le cuivre|Le platine
+Combien d'anneaux a le drapeau olympique ?|5|4|6|7
+Quel jour célèbre-t-on la fête nationale française ?|14 juillet|8 mai|11 novembre|1er mai
+Quelle est la devise de la France ?|Liberté, Égalité, Fraternité|Travail, Famille, Patrie|L'union fait la force|Un pour tous, tous pour un
+Que signifie le « A » dans l'expression « ADN » ?|Acide|Atome|Anti|Animal
+Combien de mousquetaires sont amis avec d'Artagnan dans le roman ?|3|2|4|5
+Quel dieu grec est le roi de l'Olympe ?|Zeus|Poséidon|Hadès|Apollon
+Quel est l'équivalent romain de la déesse Aphrodite ?|Vénus|Junon|Minerve|Diane
+Quel héros grec avait un point faible au talon ?|Achille|Hercule|Ulysse|Persée
+Quelle créature mythique est mi-homme mi-cheval ?|Le centaure|Le minotaure|Le griffon|Le sphinx
+Combien de côtés a un hexagone ?|6|5|8|7
+Quel mot désigne la peur des araignées ?|Arachnophobie|Claustrophobie|Agoraphobie|Acrophobie
+De quoi a peur une personne claustrophobe ?|Des espaces clos|Du vide|De la foule|Du noir
+Quel instrument sert à mesurer la température ?|Le thermomètre|Le baromètre|L'altimètre|Le chronomètre
+Quel est le premier signe du zodiaque ?|Bélier|Verseau|Lion|Capricorne
+Combien de signes y a-t-il dans le zodiaque ?|12|10|13|9
+Quelle pièce est la plus importante aux échecs ?|Le roi|La reine|La tour|Le cavalier
+#geo|🌍|Géographie
+Quelle est la capitale de l'Australie ?|Canberra|Sydney|Melbourne|Perth
+Quelle est la capitale du Canada ?|Ottawa|Toronto|Montréal|Vancouver
+Quelle est la capitale de l'Espagne ?|Madrid|Barcelone|Séville|Valence
+Quelle est la capitale du Portugal ?|Lisbonne|Porto|Faro|Braga
+Quelle est la capitale de l'Allemagne ?|Berlin|Munich|Hambourg|Francfort
+Quelle est la capitale de la Turquie ?|Ankara|Istanbul|Izmir|Antalya
+Quelle est la capitale du Brésil ?|Brasília|Rio de Janeiro|São Paulo|Salvador
+Quelle est la capitale de l'Égypte ?|Le Caire|Alexandrie|Louxor|Gizeh
+Quelle est la capitale du Japon ?|Tokyo|Kyoto|Osaka|Hiroshima
+Quelle est la capitale de la Suisse ?|Berne|Genève|Zurich|Lausanne
+Quel est le plus grand pays du monde par la superficie ?|La Russie|Le Canada|La Chine|Les États-Unis
+Quel est le plus petit pays du monde ?|Le Vatican|Monaco|Malte|Andorre
+Quel est le plus grand océan ?|Le Pacifique|L'Atlantique|L'océan Indien|L'Arctique
+Quelle est la plus haute montagne du monde ?|L'Everest|Le K2|Le mont Blanc|Le Kilimandjaro
+Quelle est la plus haute montagne de France ?|Le mont Blanc|Le puy de Sancy|Le mont Ventoux|Le Vignemale
+Quel fleuve traverse Paris ?|La Seine|La Loire|Le Rhône|La Garonne
+Quel fleuve traverse Bordeaux ?|La Garonne|La Loire|La Seine|Le Rhône
+Quel est le plus long fleuve de France ?|La Loire|La Seine|Le Rhône|La Garonne
+Quel fleuve traverse Londres ?|La Tamise|Le Danube|Le Rhin|La Tweed
+Dans quel pays se trouve le Machu Picchu ?|Pérou|Mexique|Chili|Bolivie
+Dans quel pays se trouve la ville de Dubaï ?|Émirats arabes unis|Qatar|Arabie saoudite|Koweït
+Dans quel pays se trouve le Taj Mahal ?|Inde|Pakistan|Iran|Népal
+Sur quel continent se trouve le Sahara ?|Afrique|Asie|Amérique|Océanie
+Quel pays a la forme d'une botte ?|L'Italie|La Grèce|L'Espagne|La Norvège
+Quel pays a une feuille d'érable sur son drapeau ?|Le Canada|Le Liban|La Suède|L'Irlande
+Quel pays a un cèdre sur son drapeau ?|Le Liban|Chypre|Le Canada|La Jordanie
+De quelles couleurs est le drapeau italien ?|Vert, blanc, rouge|Bleu, blanc, rouge|Vert, blanc, orange|Noir, jaune, rouge
+Dans quel département se trouve Aurillac ?|Le Cantal|L'Aveyron|Le Lot|La Corrèze
+Quelle est la principale ville de Corse-du-Sud ?|Ajaccio|Bastia|Calvi|Corte
+Quel pays n'a pas de frontière avec la France métropolitaine ?|Portugal|Belgique|Suisse|Luxembourg
+Quel détroit sépare l'Espagne et le Maroc ?|Gibraltar|Le Bosphore|Le Pas-de-Calais|Ormuz
+Dans quel pays se trouve Marrakech ?|Maroc|Tunisie|Algérie|Égypte
+#hist|📜|Histoire
+En quelle année a commencé la Révolution française ?|1789|1815|1515|1848
+En quelle année a commencé la Première Guerre mondiale ?|1914|1918|1939|1905
+En quelle année s'est terminée la Seconde Guerre mondiale ?|1945|1944|1918|1950
+Quelle prison a été prise le 14 juillet 1789 ?|La Bastille|La Conciergerie|Alcatraz|Le château d'If
+Quel roi était surnommé « le Roi-Soleil » ?|Louis XIV|Louis XVI|François Ier|Henri IV
+Quel château Louis XIV a-t-il fait agrandir pour sa cour ?|Versailles|Chambord|Fontainebleau|Chenonceau
+Quel roi de France a été guillotiné en 1793 ?|Louis XVI|Louis XIV|Charles X|Henri IV
+Qui était la femme de Louis XVI ?|Marie-Antoinette|Joséphine|Catherine de Médicis|Anne d'Autriche
+Quelle bataille François Ier a-t-il gagnée en 1515 ?|Marignan|Waterloo|Austerlitz|Verdun
+Quelle bataille a marqué la défaite finale de Napoléon ?|Waterloo|Austerlitz|Marignan|Iéna
+Sur quelle île Napoléon est-il né ?|La Corse|La Sardaigne|Sainte-Hélène|L'île d'Elbe
+Quel navigateur est arrivé en Amérique en 1492 ?|Christophe Colomb|Magellan|Vasco de Gama|Jacques Cartier
+Qui a été le premier homme à marcher sur la Lune ?|Neil Armstrong|Buzz Aldrin|Youri Gagarine|Thomas Pesquet
+En quelle année a-t-on marché sur la Lune pour la première fois ?|1969|1959|1975|1981
+Qui a été le premier homme dans l'espace ?|Youri Gagarine|Neil Armstrong|John Glenn|Alan Shepard
+En quelle année est tombé le mur de Berlin ?|1989|1979|1991|1968
+Quel chef gaulois a affronté César à Alésia ?|Vercingétorix|Clovis|Astérix|Charlemagne
+Quelle héroïne a aidé à libérer Orléans des Anglais ?|Jeanne d'Arc|Marie Curie|Aliénor d'Aquitaine|Olympe de Gouges
+Quel empereur a été couronné en l'an 800 ?|Charlemagne|Napoléon|Jules César|Clovis
+Dans quel pays vivaient les pharaons ?|Égypte|Grèce|Perse|Irak
+Qui a lancé l'appel du 18 juin 1940 ?|Charles de Gaulle|Philippe Pétain|Jean Moulin|Winston Churchill
+En quelle année les femmes ont-elles voté pour la première fois en France ?|1945|1918|1968|1936
+Quel président a fait abolir la peine de mort en France en 1981 ?|François Mitterrand|Georges Pompidou|Jacques Chirac|Charles de Gaulle
+Quel paquebot a coulé en avril 1912 ?|Le Titanic|Le France|Le Normandie|Le Lusitania
+Quelle ville italienne a été ensevelie par le Vésuve ?|Pompéi|Venise|Rome|Florence
+Dans quelle région a eu lieu le Débarquement du 6 juin 1944 ?|Normandie|Bretagne|Provence|Alsace
+Quel homme a passé 27 ans en prison avant de devenir président de l'Afrique du Sud ?|Nelson Mandela|Desmond Tutu|Martin Luther King|Kofi Annan
+Qui a prononcé le discours « I have a dream » ?|Martin Luther King|Barack Obama|Malcolm X|John F. Kennedy
+Quel président américain a été assassiné à Dallas en 1963 ?|John F. Kennedy|Abraham Lincoln|Richard Nixon|Ronald Reagan
+Quel peuple venu de Scandinavie voyageait en drakkar ?|Les Vikings|Les Huns|Les Romains|Les Celtes
+#film|🎬|Films et séries
+Qui a réalisé « Titanic » en 1997 ?|James Cameron|Steven Spielberg|Ridley Scott|Christopher Nolan
+Quel acteur joue Jack dans « Titanic » ?|Leonardo DiCaprio|Brad Pitt|Tom Cruise|Johnny Depp
+Comment s'appelle le lion héros du « Roi Lion » ?|Simba|Mufasa|Scar|Timon
+Comment s'appelle l'école de Harry Potter ?|Poudlard|Beauxbâtons|Durmstrang|Azkaban
+Quel est le nom du meilleur ami roux de Harry Potter ?|Ron|Drago|Neville|Cédric
+Qui est le père de Luke Skywalker ?|Dark Vador|Obi-Wan Kenobi|Yoda|Han Solo
+Quel poisson est perdu dans un film Pixar de 2003 ?|Nemo|Dory|Polochon|Marin
+Dans « Toy Story », quel est le métier du jouet Woody ?|Cow-boy|Astronaute|Pompier|Pirate
+Quel acteur français joue dans « Intouchables » avec François Cluzet ?|Omar Sy|Jamel Debbouze|Gad Elmaleh|Kad Merad
+Dans quelle région se passe « Bienvenue chez les Ch'tis » ?|Le Nord|La Bretagne|L'Alsace|La Provence
+Quelle série met en scène un professeur de chimie devenu trafiquant ?|Breaking Bad|Dexter|Lost|Narcos
+Dans « La Casa de Papel », quels noms portent les braqueurs ?|Des villes|Des couleurs|Des animaux|Des planètes
+Quelle série coréenne montre des jeux d'enfants mortels ?|Squid Game|Dark|Black Mirror|Alice in Borderland
+Dans quelle ville vivent les Simpson ?|Springfield|Quahog|South Park|Riverdale
+Dans « Friends », comment s'appelle le café préféré du groupe ?|Central Perk|Monk's|MacLaren's|Starbucks
+Quel héros Marvel porte une armure rouge et or ?|Iron Man|Thor|Captain America|Hulk
+Quel super-héros protège Gotham City ?|Batman|Superman|Spider-Man|Flash
+Qui est l'ennemi de Batman au sourire de clown ?|Le Joker|Le Pingouin|Bane|Double-Face
+Quelle est la couleur des schtroumpfs ?|Bleue|Verte|Rouge|Jaune
+Dans « Lupin » sur Netflix, qui joue Assane Diop ?|Omar Sy|Tahar Rahim|Romain Duris|Jean Dujardin
+Quel acteur français a gagné l'Oscar pour « The Artist » ?|Jean Dujardin|Vincent Cassel|Marion Cotillard|Gérard Depardieu
+Dans « Le Seigneur des anneaux », quel héros porte l'anneau ?|Frodon|Aragorn|Legolas|Gimli
+Dans « Game of Thrones », quelle est la devise de la maison Stark ?|L'hiver vient|Un Lannister paie ses dettes|Le feu et le sang|Nous ne semons pas
+Quel est le métier de Jack Sparrow ?|Pirate|Marchand|Soldat|Pêcheur
+Quel animal est Scooby-Doo ?|Un chien|Un chat|Un ours|Un loup
+Dans « La Reine des neiges », comment s'appelle le bonhomme de neige ?|Olaf|Sven|Kristoff|Hans
+Dans « Naruto », quel est le rêve du héros ?|Devenir Hokage|Devenir roi des pirates|Trouver les Dragon Balls|Devenir champion de boxe
+Dans « One Piece », de quoi est fait le corps de Luffy ?|De caoutchouc|De métal|De feu|De sable
+Combien de boules de cristal faut-il réunir dans « Dragon Ball » ?|7|5|6|10
+Quel acteur joue James Bond dans « Skyfall » ?|Daniel Craig|Pierce Brosnan|Sean Connery|Roger Moore
+#musique|🎵|Musique
+Qui est surnommé le « roi de la pop » ?|Michael Jackson|Elvis Presley|Prince|Justin Timberlake
+Qui chante « Formidable » et « Papaoutai » ?|Stromae|Gims|Soprano|Orelsan
+De quel pays vient Stromae ?|Belgique|France|Suisse|Canada
+Qui a chanté « Rolling in the Deep » ?|Adele|Rihanna|Beyoncé|Amy Winehouse
+Qui a chanté « Umbrella » ?|Rihanna|Shakira|Beyoncé|Katy Perry
+De quel pays vient Shakira ?|Colombie|Mexique|Espagne|Argentine
+Quel groupe a chanté « Bohemian Rhapsody » ?|Queen|The Beatles|ABBA|U2
+De quelle ville viennent les Beatles ?|Liverpool|Londres|Manchester|Dublin
+De quel pays vient le groupe ABBA ?|Suède|Norvège|Danemark|Finlande
+De quelle île vient Bob Marley ?|Jamaïque|Cuba|Haïti|Barbade
+Quel chanteur est surnommé « le King » ?|Elvis Presley|Johnny Hallyday|Frank Sinatra|Ray Charles
+Qui a chanté « Allumer le feu » ?|Johnny Hallyday|Michel Sardou|Eddy Mitchell|Renaud
+Quelle chanteuse est célèbre pour « La Vie en rose » ?|Édith Piaf|Dalida|Barbara|France Gall
+Quel duo français portait des casques de robots ?|Daft Punk|Justice|Air|Cassius
+De quel groupe Gims était-il membre ?|Sexion d'Assaut|IAM|NTM|Fonky Family
+De quelle ville vient le groupe IAM ?|Marseille|Paris|Lyon|Toulouse
+De quelle ville vient Jul ?|Marseille|Nice|Paris|Lille
+Quel geste avec les mains est la marque de Jul ?|Le signe Jul|Le cœur|Le dab|Le poing levé
+Quelle chanteuse a sorti « Djadja » en 2018 ?|Aya Nakamura|Wejdene|Angèle|Shay
+Combien de cordes a une guitare classique ?|6|4|5|8
+Combien de cordes a un violon ?|4|5|6|3
+Combien de touches a un piano classique ?|88|76|100|64
+De quelle famille d'instruments fait partie la trompette ?|Les cuivres|Les cordes|Les bois|Les percussions
+Quel compositeur est devenu sourd ?|Beethoven|Mozart|Bach|Chopin
+Qui a composé « La Flûte enchantée » ?|Mozart|Verdi|Vivaldi|Bizet
+Qui a composé « Les Quatre Saisons » ?|Vivaldi|Mozart|Debussy|Chopin
+De quel pays vient le raï ?|Algérie|Égypte|Liban|Turquie
+Qui a chanté « Didi » et « Aïcha » ?|Khaled|Faudel|Cheb Mami|Rachid Taha
+De quel pays vient le groupe BTS ?|Corée du Sud|Japon|Chine|Thaïlande
+Quel est l'hymne national de la France ?|La Marseillaise|Le Chant du départ|L'Internationale|La Brabançonne
+#anim|🐾|Animaux et nature
+Quel est l'animal terrestre le plus rapide ?|Le guépard|Le lion|L'autruche|Le cheval
+Quel est le plus grand animal du monde ?|La baleine bleue|L'éléphant d'Afrique|Le requin-baleine|La girafe
+Quel est l'animal terrestre le plus haut ?|La girafe|L'éléphant|Le chameau|L'autruche
+Combien de pattes a une araignée ?|8|6|10|12
+Combien de pattes a un insecte ?|6|8|4|10
+Combien de cœurs a une pieuvre ?|3|1|2|8
+Quel oiseau ne vole pas mais nage très bien ?|Le manchot|L'albatros|Le pélican|La mouette
+Comment appelle-t-on le petit du cheval ?|Le poulain|Le veau|L'agneau|Le faon
+Comment appelle-t-on la femelle du sanglier ?|La laie|La truie|La biche|La hase
+Comment appelle-t-on le petit de la biche ?|Le faon|Le chevreau|Le poulain|Le marcassin
+Que mange principalement le panda géant ?|Du bambou|Du poisson|Des fruits|De l'eucalyptus
+Que mange principalement le koala ?|De l'eucalyptus|Du bambou|Des insectes|Des bananes
+Combien de bosses a un dromadaire ?|1|2|3|0
+Quel animal fabrique le miel ?|L'abeille|La guêpe|Le frelon|La libellule
+Quel animal change de couleur pour communiquer ou se cacher ?|Le caméléon|L'iguane|Le hérisson|Le castor
+Quel mammifère est capable de voler ?|La chauve-souris|L'écureuil roux|Le ouistiti|Le castor
+De quel animal vient la laine mérinos ?|Le mouton|La chèvre|Le lapin|Le lama
+Quel animal construit des barrages ?|Le castor|La loutre|Le ragondin|Le blaireau
+Quel est le cri de la chouette ?|Elle hulule|Elle glapit|Elle brame|Elle cancane
+Quel est le cri du cerf ?|Il brame|Il hennit|Il barrit|Il bêle
+Quel est le cri de l'éléphant ?|Il barrit|Il rugit|Il mugit|Il brame
+Que devient la chenille ?|Un papillon|Une abeille|Une libellule|Une coccinelle
+Quel arbre donne des glands ?|Le chêne|Le hêtre|Le pin|Le châtaignier
+Quel arbre donne des olives ?|L'olivier|Le figuier|L'amandier|Le palmier
+Quelle fleur se tourne vers le soleil quand elle est jeune ?|Le tournesol|La tulipe|La rose|La violette
+Quel gaz les plantes rejettent-elles à la lumière ?|L'oxygène|L'hélium|L'azote|Le méthane
+Quel animal est le symbole de la France ?|Le coq|L'aigle|Le lion|Le loup
+De quelle couleur est la peau de l'ours polaire sous ses poils ?|Noire|Blanche|Rose|Grise
+Quel félin a une crinière ?|Le lion|Le tigre|Le léopard|Le puma
+Dans quel pays vivent les kangourous à l'état sauvage ?|Australie|Afrique du Sud|Brésil|Inde
+#science|🔬|Sciences
+Quelle planète est la plus proche du Soleil ?|Mercure|Vénus|Mars|La Terre
+Quelle est la plus grosse planète du système solaire ?|Jupiter|Saturne|Neptune|Uranus
+Quelle planète est surnommée la planète rouge ?|Mars|Vénus|Jupiter|Mercure
+Quelle planète est connue pour ses grands anneaux ?|Saturne|Mars|Vénus|Mercure
+Combien de planètes compte le système solaire ?|8|9|7|10
+Quelle est la formule chimique de l'eau ?|H2O|CO2|O2|NaCl
+À quelle température l'eau bout-elle au niveau de la mer ?|100 °C|90 °C|120 °C|80 °C
+Quel gaz est le plus présent dans l'air ?|L'azote|L'oxygène|Le gaz carbonique|L'hydrogène
+Quel organe pompe le sang ?|Le cœur|Le foie|Le poumon|Le rein
+Combien de dents a un adulte, dents de sagesse comprises ?|32|28|30|36
+Combien d'os environ compte le corps d'un adulte ?|206|106|306|406
+Quel est le plus grand organe du corps humain ?|La peau|Le foie|L'intestin|Le poumon
+Quel est l'os le plus long du corps ?|Le fémur|Le tibia|L'humérus|La colonne
+Quelle vitamine le corps fabrique-t-il grâce au soleil ?|La vitamine D|La vitamine C|La vitamine A|La vitamine B12
+Qui a formulé la théorie de la relativité ?|Albert Einstein|Isaac Newton|Galilée|Stephen Hawking
+Quel savant est lié à l'histoire de la pomme et de la gravité ?|Isaac Newton|Albert Einstein|Archimède|Louis Pasteur
+Qui a mis au point le vaccin contre la rage ?|Louis Pasteur|Alexander Fleming|Marie Curie|Robert Koch
+Quelle scientifique a reçu deux prix Nobel ?|Marie Curie|Rosalind Franklin|Ada Lovelace|Jane Goodall
+Quel est l'état solide de l'eau ?|La glace|La vapeur|Le brouillard|La rosée
+Combien de temps met la Terre pour faire le tour du Soleil ?|Un an|Un mois|Un jour|Dix ans
+Combien de temps met la Terre pour tourner sur elle-même ?|Un jour|Un mois|Un an|Une semaine
+Quel est le satellite naturel de la Terre ?|La Lune|Mars|Le Soleil|Titan
+Qu'est-ce que le Soleil ?|Une étoile|Une planète|Une comète|Un satellite
+Quel métal est liquide à température ambiante ?|Le mercure|Le fer|Le plomb|L'aluminium
+Quel métal rouille ?|Le fer|L'or|L'argent|Le platine
+Quel est le matériau naturel le plus dur parmi ceux-ci ?|Le diamant|Le quartz|Le marbre|Le fer
+Qu'est-ce qui va le plus vite ?|La lumière|Le son|Une fusée|Une balle de fusil
+Combien de grammes y a-t-il dans un kilogramme ?|1 000|100|10 000|500
+Que mesure-t-on avec l'échelle de Richter ?|Les séismes|Le vent|Les marées|Le bruit
+Quel groupe sanguin est appelé donneur universel de globules rouges ?|O négatif|AB positif|A positif|B négatif
+#cuisine|🍽️|Cuisine
+Quel est l'ingrédient principal du guacamole ?|L'avocat|La tomate|Le concombre|Le poivron
+Quel est l'ingrédient principal du houmous ?|Les pois chiches|Les lentilles|Les fèves|Les haricots blancs
+Avec quel fromage fait-on un tiramisu ?|Le mascarpone|La mozzarella|La ricotta|Le parmesan
+De quel pays viennent les sushis ?|Japon|Chine|Corée du Sud|Vietnam
+De quel pays vient la paella ?|Espagne|Portugal|Italie|Mexique
+De quel pays vient la feta ?|Grèce|Italie|Turquie|Bulgarie
+De quelle région vient l'aligot ?|L'Aubrac|L'Alsace|La Bretagne|La Provence
+Quels sont les deux ingrédients de base de la truffade ?|Pommes de terre et tome fraîche|Pâtes et crème|Riz et cantal|Œufs et lardons
+De quelle ville vient la bouillabaisse ?|Marseille|Bordeaux|Lyon|Lille
+De quelle région vient le kouign-amann ?|Bretagne|Normandie|Alsace|Corse
+Quel légume fait pleurer quand on le coupe ?|L'oignon|La carotte|Le poireau|Le navet
+Avec quoi fait-on les frites ?|Des pommes de terre|Des carottes|Du maïs|Du manioc
+Quelle céréale sert à faire le pop-corn ?|Le maïs|Le blé|Le riz|L'avoine
+Avec quel fruit fait-on des pruneaux ?|La prune|Le raisin|La figue|L'abricot
+Avec quel fruit fait-on des raisins secs ?|Le raisin|La prune|La cerise|La datte
+Quelle épice est la plus chère du monde au kilo ?|Le safran|La vanille|La cannelle|Le poivre
+Quelle épice colore le curry en jaune ?|Le curcuma|Le paprika|Le cumin|La muscade
+À partir de quoi fabrique-t-on le chocolat ?|Des fèves de cacao|Des grains de café|Des noisettes|Des dattes
+Quel fruit est l'ingrédient d'une tarte Tatin ?|La pomme|La poire|L'abricot|La pêche
+Quelle sauce contient du basilic, des pignons et du parmesan ?|Le pesto|La béchamel|La bolognaise|La carbonara
+Quels ingrédients composent une béchamel ?|Beurre, farine, lait|Œuf, huile, moutarde|Tomate, ail, basilic|Crème, vin, échalote
+Avec quoi monte-t-on une mayonnaise ?|Jaune d'œuf et huile|Blanc d'œuf et sucre|Lait et farine|Crème et citron
+Quel poisson trouve-t-on souvent fumé sur des blinis ?|Le saumon|Le thon|Le cabillaud|La sole
+Quel lait sert à faire le roquefort ?|Le lait de brebis|Le lait de vache|Le lait de chèvre|Le lait de bufflonne
+Quel fromage est connu pour ses gros trous ?|L'emmental|Le camembert|Le brie|Le saint-nectaire
+De quelle région vient le camembert ?|Normandie|Auvergne|Savoie|Corse
+Quel plat marocain porte le nom du récipient en terre où il cuit ?|Le tajine|Le couscous|La harira|La pastilla
+Quel pain long est un symbole de la France ?|La baguette|La ciabatta|Le bagel|Le naan
+Comment dit-on d'une pâte cuite encore un peu ferme ?|Al dente|Al forno|Al pesto|Al fresco
+Quel légume orange est l'ingrédient du carrot cake ?|La carotte|Le potiron|La patate douce|Le poivron
+#sport|🏅|Sport
+Combien de joueurs par équipe sont sur le terrain au basket ?|5|6|7|4
+Combien de joueurs a une équipe de rugby à XV ?|15|13|11|7
+Combien de joueurs par équipe sont sur le terrain au handball ?|7|6|5|9
+Combien de joueurs par équipe sont sur le terrain au volley ?|6|5|7|8
+Combien de points vaut un essai au rugby à XV, sans la transformation ?|5|3|7|4
+Combien vaut un panier marqué derrière la grande ligne au basket ?|3 points|2 points|4 points|1 point
+Tous les combien d'années ont lieu les Jeux olympiques d'été ?|4 ans|2 ans|3 ans|5 ans
+Quelle ville a accueilli les Jeux olympiques d'été 2024 ?|Paris|Tokyo|Londres|Los Angeles
+Quel nageur français a gagné quatre médailles d'or à Paris 2024 ?|Léon Marchand|Florent Manaudou|Yannick Agnel|Camille Lacourt
+Quel judoka français est triple champion olympique en individuel ?|Teddy Riner|David Douillet|Djamel Bouras|Lucie Décosse
+Quel sprinter jamaïcain détient le record du monde du 100 mètres ?|Usain Bolt|Carl Lewis|Yohan Blake|Tyson Gay
+Quelle distance fait un marathon, environ ?|42 km|21 km|30 km|50 km
+De quelle couleur est le maillot du leader du Tour de France ?|Jaune|Vert|Rouge|Blanc
+Quel maillot du Tour récompense le meilleur grimpeur ?|Le maillot à pois|Le maillot vert|Le maillot blanc|Le maillot jaune
+Sur quelle avenue se termine traditionnellement le Tour de France ?|Les Champs-Élysées|La Canebière|La Promenade des Anglais|La rue de Rivoli
+Sur quelle surface se joue Roland-Garros ?|Terre battue|Gazon|Dur|Moquette
+Sur quelle surface se joue Wimbledon ?|Gazon|Terre battue|Dur|Sable
+Quel joueur espagnol a gagné 14 fois Roland-Garros ?|Rafael Nadal|Carlos Alcaraz|David Ferrer|Juan Carlos Ferrero
+De quel pays vient Novak Djokovic ?|Serbie|Croatie|Russie|Suisse
+Avec quelle équipe Michael Jordan a-t-il gagné six titres NBA ?|Chicago Bulls|Los Angeles Lakers|Boston Celtics|Miami Heat
+Quel joueur français a été choisi en premier à la draft NBA 2023 ?|Victor Wembanyama|Tony Parker|Rudy Gobert|Evan Fournier
+Quel était le vrai nom de naissance de Mohamed Ali ?|Cassius Clay|Joe Frazier|George Foreman|Mike Tyson
+Dans quel sport s'illustre Lewis Hamilton ?|Formule 1|Moto|Rallye|Cyclisme
+Dans quel sport utilise-t-on un volant ?|Badminton|Squash|Tennis de table|Padel
+Dans quel sport peut-on faire un strike ?|Bowling|Golf|Curling|Pétanque
+Comment s'appelle la petite boule que l'on vise à la pétanque ?|Le cochonnet|Le palet|Le puck|La quille
+Avec quoi joue-t-on au hockey sur glace ?|Un palet|Une balle|Un volant|Un ballon
+Combien de périodes compte un match de hockey sur glace ?|3|2|4|5
+Quelle ceinture vient juste après la marron au judo ?|La noire|La bleue|La verte|L'orange
+Quel pays est célèbre pour son haka au rugby ?|Nouvelle-Zélande|Australie|Afrique du Sud|Irlande
+#maroc|🇲🇦|Maroc
+Quelle est la capitale du Maroc ?|Rabat|Casablanca|Marrakech|Fès
+Quelle est la plus grande ville du Maroc par la population ?|Casablanca|Rabat|Tanger|Agadir
+Quelle est la monnaie du Maroc ?|Le dirham|Le dinar|La livre|Le riyal
+Quel est le surnom de Marrakech ?|La ville rouge|La ville bleue|La ville blanche|La ville verte
+Quelle ville est célèbre pour ses murs bleus ?|Chefchaouen|Meknès|Oujda|Safi
+Comment s'appelle la grande place de Marrakech ?|Jemaa el-Fna|Place Tahrir|Place Mohammed V|Bab Boujloud
+De quelle couleur est l'étoile du drapeau marocain ?|Verte|Blanche|Jaune|Noire
+Combien de branches a l'étoile du drapeau marocain ?|5|6|7|8
+Quelles montagnes traversent le Maroc ?|L'Atlas|Les Andes|Les Alpes|L'Oural
+Quel est le plus haut sommet du Maroc ?|Le Toubkal|Le Teide|Le M'Goun|Le Kilimandjaro
+Quel grand monument de Casablanca est au bord de l'océan ?|La mosquée Hassan II|La Koutoubia|La tour Hassan|Le palais Bahia
+Dans quelle ville se trouve la Koutoubia ?|Marrakech|Fès|Rabat|Tanger
+Dans quelle ville se trouve la tour Hassan ?|Rabat|Marrakech|Casablanca|Meknès
+Quelle ville marocaine est célèbre pour ses tanneries ?|Fès|Agadir|Tanger|Dakhla
+Quelle station balnéaire se trouve dans le sud, sur l'Atlantique ?|Agadir|Nador|Ifrane|Fès
+Quelle ville marocaine est la plus proche de l'Espagne parmi celles-ci ?|Tanger|Agadir|Marrakech|Essaouira
+Quelle ville est surnommée « la petite Suisse » du Maroc ?|Ifrane|Ouarzazate|Safi|El Jadida
+Quelle ville est connue pour ses studios de cinéma ?|Ouarzazate|Tétouan|Oujda|Kénitra
+Quel océan borde le Maroc ?|L'Atlantique|Le Pacifique|L'océan Indien|L'Arctique
+Quelle herbe parfume le thé marocain ?|La menthe|Le basilic|Le thym|La lavande
+Quel jour mange-t-on traditionnellement le couscous ?|Le vendredi|Le lundi|Le mercredi|Le samedi
+Quelle soupe est typique du ramadan au Maroc ?|La harira|Le gaspacho|Le minestrone|Le bortsch
+Quelle huile est une spécialité du sud marocain ?|L'huile d'argan|L'huile de colza|L'huile de palme|L'huile de coco
+Quel animal grimpe dans les arganiers ?|La chèvre|Le singe|Le chameau|Le mouton
+Comment s'appelle le vêtement long à capuche marocain ?|La djellaba|Le kimono|Le sari|Le poncho
+Comment s'appelle la vieille ville entourée de remparts ?|La médina|Le riad|Le souk|Le hammam
+Comment s'appelle une maison traditionnelle avec une cour intérieure ?|Un riad|Un igloo|Un chalet|Une médina
+Avec quels pays le Maroc organise-t-il la Coupe du monde 2030 ?|Espagne et Portugal|France et Italie|Algérie et Tunisie|Égypte et Turquie
+Quel gardien marocain a brillé à la Coupe du monde 2022 ?|Yassine Bounou|Achraf Hakimi|Sofyan Amrabat|Hakim Ziyech
+Que veut dire « choukran » ?|Merci|Bonjour|Au revoir|S'il te plaît
+#web|🎮|Jeux vidéo et internet
+Quel est le métier de Mario ?|Plombier|Maçon|Pompier|Boulanger
+Comment s'appelle le frère de Mario ?|Luigi|Wario|Toad|Yoshi
+Quelle princesse Mario sauve-t-il souvent ?|Peach|Zelda|Daisy|Fiona
+De quelle couleur est Sonic ?|Bleu|Rouge|Vert|Jaune
+Quel est le Pokémon le plus célèbre, jaune et électrique ?|Pikachu|Salamèche|Bulbizarre|Évoli
+Comment s'appelle le héros de « The Legend of Zelda » ?|Link|Zelda|Ganon|Kirby
+Dans quel jeu construit-on tout avec des blocs cubiques ?|Minecraft|Fortnite|Among Us|Tetris
+Quelle créature verte explose dans Minecraft ?|Le Creeper|Le Zombie|L'Enderman|Le Slime
+Dans quel jeu saute-t-on d'un bus volant ?|Fortnite|Call of Duty|GTA|Rocket League
+Dans quel jeu joue-t-on au foot avec des voitures ?|Rocket League|Gran Turismo|Forza|Mario Kart
+Dans « Among Us », que doit-on trouver ?|L'imposteur|Le trésor|La sortie|La clé
+Quel jeu de blocs qui tombent a été créé en 1984 en URSS ?|Tetris|Pac-Man|Snake|Pong
+Que mange Pac-Man dans le labyrinthe ?|Des pastilles|Des pommes|Des étoiles|Des champignons
+Quelle marque fabrique la PlayStation ?|Sony|Nintendo|Microsoft|Sega
+Quelle marque fabrique la Xbox ?|Microsoft|Sony|Nintendo|Apple
+Quelle marque fabrique la Switch ?|Nintendo|Sony|Sega|Microsoft
+Dans quelle ville se passe GTA Vice City, inspirée d'une vraie ville ?|Miami|New York|Las Vegas|Chicago
+Quel est l'ancien nom du réseau social X ?|Twitter|Vine|Periscope|Snapchat
+Quel réseau est connu pour ses messages qui disparaissent et son fantôme ?|Snapchat|TikTok|Facebook|LinkedIn
+Qui a cofondé Facebook ?|Mark Zuckerberg|Elon Musk|Bill Gates|Jeff Bezos
+Qui a cofondé Apple ?|Steve Jobs|Bill Gates|Larry Page|Elon Musk
+Qui a fondé Amazon ?|Jeff Bezos|Steve Jobs|Mark Zuckerberg|Tim Cook
+Quelle entreprise possède YouTube ?|Google|Meta|Amazon|Microsoft
+Quelle entreprise possède Instagram ?|Meta|Google|TikTok|Apple
+De quel pays vient l'entreprise qui a créé TikTok ?|Chine|États-Unis|Japon|Corée du Sud
+Quelle marque a une pomme croquée comme logo ?|Apple|Samsung|Huawei|Nokia
+Quel réseau sert surtout à la vie professionnelle ?|LinkedIn|Snapchat|Twitch|Pinterest
+Sur quelle plateforme regarde-t-on surtout des jeux en direct ?|Twitch|Spotify|Pinterest|LinkedIn
+Que veut dire « Wi-Fi » dans la vie de tous les jours ?|Internet sans fil|Câble rapide|Mot de passe|Antivirus
+Quel symbole trouve-t-on dans toutes les adresses mail ?|@|#|&|%
+#langue|💬|Mots et expressions
+Que veut dire « poser un lapin » ?|Ne pas venir à un rendez-vous|Offrir un cadeau|Raconter une blague|Partir en courant
+Que veut dire « tomber dans les pommes » ?|S'évanouir|Avoir de la chance|Se tromper|Tomber amoureux
+Que veut dire « avoir un poil dans la main » ?|Être paresseux|Être adroit|Être radin|Être timide
+Que veut dire « donner sa langue au chat » ?|Renoncer à deviner|Garder un secret|Dire un mensonge|Parler trop
+Que veut dire « avoir le cafard » ?|Être triste|Avoir faim|Être malade|Avoir peur
+Que veut dire « coûter un bras » ?|Coûter très cher|Faire très mal|Être gratuit|Demander un effort
+Que veut dire « être dans la lune » ?|Être distrait|Être heureux|Être en retard|Être fatigué
+Que veut dire « il pleut des cordes » ?|Il pleut très fort|Il pleut un peu|Il va neiger|Il y a du vent
+Que veut dire « avoir la main verte » ?|Savoir jardiner|Être jaloux|Être malade|Savoir cuisiner
+Que veut dire « se mettre sur son trente-et-un » ?|Bien s'habiller|Se coucher tôt|Fêter ses 31 ans|Se mettre en colère
+Que veut dire « raconter des salades » ?|Mentir|Cuisiner|Se vanter|Faire un discours
+Que veut dire « avoir un chat dans la gorge » ?|Être enroué|Avoir soif|Être allergique|Chanter bien
+Que veut dire « mettre les pieds dans le plat » ?|Dire une maladresse|Manger salement|Arriver en retard|Danser mal
+Complète : « Qui vole un œuf vole un… »|Bœuf|Coq|Poulet|Mouton
+Complète : « L'habit ne fait pas le… »|Moine|Roi|Prince|Soldat
+Complète : « Petit à petit, l'oiseau fait son… »|Nid|Œuf|Chant|Vol
+Complète : « Pierre qui roule n'amasse pas… »|Mousse|Terre|Argent|Poussière
+Complète : « Quand le chat n'est pas là, les souris… »|Dansent|Mangent|Dorment|Volent
+Complète : « Tout vient à point à qui sait… »|Attendre|Donner|Courir|Parler
+Complète : « Après la pluie, le… »|Beau temps|Soleil|Vent|Froid
+Quel est le pluriel de « cheval » ?|Chevaux|Chevals|Chevaus|Chevales
+Quel est le pluriel de « bijou » ?|Bijoux|Bijous|Bijou|Bijouts
+Quel est le contraire de « optimiste » ?|Pessimiste|Réaliste|Égoïste|Nerveux
+Quel est le contraire de « généreux » ?|Avare|Gentil|Riche|Timide
+Quel est le synonyme de « rapide » ?|Véloce|Lent|Robuste|Calme
+Comment dit-on « merci » en espagnol ?|Gracias|Hola|Por favor|Adiós
+Comment dit-on « bonjour » en italien ?|Buongiorno|Arrivederci|Grazie|Prego
+Comment dit-on « je t'aime » en anglais ?|I love you|I miss you|I need you|I like it
+Comment dit-on « chien » en anglais ?|Dog|Cat|Horse|Duck
+Combien de voyelles compte l'alphabet français, avec le Y ?|6|5|7|8`.split("\n").forEach(l=>{const f=l.split("|");if(l[0]==="#")QUIZ.push({c:f[0].slice(1),e:f[1],n:f[2],q:[]});else if(f.length===5)QUIZ[QUIZ.length-1].q.push(l)});
+const quizMem=k=>{let m=lire("quiz");if(!m||m.k!==k){m={k,t0:Date.now()};ecrire("quiz",m)}return m};
+let quizT=0;
+jeu({id:"quiz",nom:"Quiz",emoji:"❓",couleur:"#ffb3a0",desc:"Foot, histoire, films, Maroc… Choisissez vos thèmes.",
+  debut:()=>({id:rnd(5),etat:"reglage",th:QUIZ.map(t=>t.c),n:10,d:20,q:[],i:0,v:[null,null],s:[0,0],b:[0,0]}),
+  jouer(g,q,a,{gagne,piocher}){
+    if(g.fin)return;
+    if(g.etat==="reglage"){
+      if(QUIZ.some(t=>t.c===a.th))g.th=g.th.includes(a.th)?g.th.filter(x=>x!==a.th):[...g.th,a.th];
+      else if("tous" in a)g.th=a.tous?QUIZ.map(t=>t.c):[];
+      else if([10,20,30].includes(a.n))g.n=a.n;
+      else if([10,20,0].includes(a.d))g.d=a.d;
+      else if(a.go&&g.th.length){
+        const l=[];while(l.length<g.n)l.push(...melange(g.th));
+        const parTheme={};l.slice(0,g.n).forEach(c=>parTheme[c]=(parTheme[c]||0)+1);
+        g.q=melange(Object.entries(parTheme).flatMap(([c,n])=>{const t=QUIZ.find(x=>x.c===c);return piocher("qz"+c,t.q,n).map(x=>{const[Q,...r]=x.split("|"),o=melange([0,1,2,3]);return{c,q:Q,r:o.map(k=>r[k]),b:o.indexOf(0)}})}));
+        g.n=g.q.length;g.etat="jeu";
+      }
+      return;
+    }
+    if(a.i!==g.i)return;
+    const fini=!g.v.includes(null);
+    if(!fini&&"v" in a&&g.v[q]===null){
+      g.v[q]={v:[0,1,2,3].includes(a.v)?a.v:-1,ms:Math.max(0,+a.ms||0)};
+      if(!g.v.includes(null)){
+        const ok=g.v.map(x=>x.v===g.q[g.i].b);
+        g.pt=ok.map((x,s)=>x?10+(!ok[1-s]||g.v[s].ms<g.v[1-s].ms?5:0):0);
+        g.pt.forEach((p,s)=>{g.s[s]+=p;if(p)g.b[s]++});
+      }
+    }else if(fini&&a.suite){
+      if(g.i+1<g.q.length){g.i++;g.v=[null,null]}
+      else{const w=g.s[0]===g.s[1]?null:g.s[0]>g.s[1]?0:1;g.fin={w,txt:[0,1].map(s=>`${nom(s)} ${g.s[s]} points (${g.b[s]} bonne${g.b[s]>1?"s":""} réponse${g.b[s]>1?"s":""} sur ${g.q.length})`).join(", ")+"."};if(w!==null)gagne(w)}
+    }
+  },
+  vue(g,me){
+    if(g.fin)return"";
+    const lui=esc(nom(1-me)),B=(t,a,on)=>coup(t,a,on?"on":"",`aria-pressed="${on}"`);
+    if(g.etat==="reglage")return `<h2>Quels thèmes ?</h2><p class="soft">Touchez pour en ajouter ou en enlever, tous les deux.</p>
+      <div class="chips">${QUIZ.map(t=>B(t.e+" "+esc(t.n),{th:t.c},g.th.includes(t.c))).join("")}</div>
+      <div class="row" style="margin-bottom:16px">${coup("Tout choisir",{tous:1},"btn alt small")}${coup("Tout enlever",{tous:0},"btn alt small")}</div>
+      <h3>Nombre de questions</h3><div class="chips">${[10,20,30].map(n=>B(n,{n},g.n===n)).join("")}</div>
+      <h3>Temps par question</h3><div class="chips">${[[10,"10 s"],[20,"20 s"],[0,"Sans limite"]].map(([d,t])=>B(t,{d},g.d===d)).join("")}</div>`+
+      coup(g.th.length?"C'est parti":"Choisis au moins un thème",{go:1},"btn",g.th.length?"":"disabled")+
+      `<p class="soft" style="font-size:15px">Bonne réponse : 10 points. Plus 5 points si tu es le seul à trouver, ou le plus rapide.</p>`;
+    const Q=g.q[g.i],t=QUIZ.find(x=>x.c===Q.c)||{e:"❓",n:""},fini=!g.v.includes(null),mien=g.v[me];
+    return `<div class="bar soft"><span>${g.i+1} sur ${g.q.length}</span><span>${esc(nom(0))} ${g.s[0]}, ${esc(nom(1))} ${g.s[1]}</span></div>
+      <div class="bar"><span>${t.e} ${esc(t.n)}</span>${g.d&&mien===null?`<b id="qt" data-keep="qt-${g.id}-${g.i}" role="timer" style="font-size:22px"></b>`:""}</div><h2>${esc(Q.q)}</h2>`+
+      Q.r.map((x,k)=>{const cl="opt"+(fini?(k===Q.b?" bon":g.v[me].v===k?" faux":""):mien&&mien.v===k?" on":""),qui=fini?[0,1].filter(s=>g.v[s].v===k).map(s=>esc(nom(s))).join(" et "):"";
+        return coup((fini&&k===Q.b?"✓ ":fini&&mien.v===k?"✗ ":"")+esc(x)+(qui?`<em>${qui}</em>`:""),{i:g.i,v:k},cl,`style="padding:15px 18px;margin:8px 0;font-size:18px"`+(fini||mien?" disabled":"")+` data-quiz="${g.i}"`)}).join("")+
+      (fini?`<p class="center" style="margin:12px 0"><b>${mien.v===Q.b?`Bien joué, +${g.pt[me]}`+(g.pt[me]===15&&g.pt[1-me]?" (le plus rapide ⚡)":""):mien.v<0?"Trop tard !":"Raté !"}</b> <span class="soft">${lui} : +${g.pt[1-me]}</span></p>`+coup(g.i+1<g.q.length?"Question suivante":"Voir le résultat",{i:g.i,suite:1})
+      :`<p class="soft center">${mien?(mien.v<0?"Trop tard ! ":"C'est noté. ")+"On attend "+lui+"…":g.v[1-me]?lui+" a répondu, à toi.":""}</p>`);
+  },
+  apres(el,g,me){
+    clearInterval(quizT);if(g.etat!=="jeu"||g.v[me]!==null)return;
+    const i=g.i,m=quizMem(g.id+"-"+i),T=$("#qt",el);if(!T||!g.d)return;
+    const tic=()=>{const s=Math.max(0,Math.ceil(g.d-(Date.now()-m.t0)/1000));T.textContent=s+" s";T.style.color=s<=5?"#b3200a":"";if(!s){clearInterval(quizT);if(m.fin!==i){m.fin=i;action({t:"g",a:{i,v:-1,ms:g.d*1000}})}}};
+    quizT=setInterval(tic,250);tic();
+  }
+});
+
 /* Où sommes-nous ? Vues 360° libres de Panoramax (sans clé), carte OpenStreetMap.
    Ajouter un lieu : "Nom,latitude,longitude". Un lieu sans photo est sauté automatiquement. */
 const GEO_FR=`Aurillac,44.926,2.443
@@ -1346,7 +1820,7 @@ let suppr=null,nouveauOk=0;
 
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
-  if(d.a)return action({t:"g",a:JSON.parse(d.a)});
+  if(d.a){const a=JSON.parse(d.a);if(d.quiz){clearInterval(quizT);a.ms=Date.now()-quizMem(S.g.id+"-"+a.i).t0}return action({t:"g",a})}
   if(d.m)return action(JSON.parse(d.m));
   if(d.r)return reagir(d.r);
   if(!d.l)return;
