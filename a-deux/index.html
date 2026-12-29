@@ -2661,15 +2661,16 @@ function message(m){
   if(m.k==="pp"){if(complet||hote()&&m.cid!==S.guest)return;return ppRecoit(m)}
   if(m.k==="live"){if(hote()&&m.cid!==S.guest)return;D.live=m.t;if(S&&S.jeu==="dessin"&&D.tout)D.tout();return}
   if(hote()){
-    if((m.k==="hb"&&m.ep>S.ep)||(m.k==="st"&&m.s.ep>S.ep)){if(m.k==="hb"?meme(m.n,monNom):meme(m.s.noms[0],monNom))return dormir();salon.hote=false;S=null;accepte=false;garder();complet=false;salut();return dessine()}
+    if((m.k==="hb"&&m.ep>S.ep)||(m.k==="st"&&m.s.ep>S.ep)){if(m.k==="hb"?meme(m.n,monNom):meme(m.s.noms[0],monNom))return dormir();if(m.k==="hb"&&banni(m.cid,m.n)){S.ep=Math.max(Date.now(),m.ep+1);return commit()}salon.hote=false;S=null;accepte=false;garder();complet=false;salut();return dessine()}
     if(m.k==="rend"){if((!S.guest||m.cid===S.guest||valide(m.s)&&meme(m.s.noms[1],S.noms[1]))&&valide(m.s)&&modDe(m.s)>modDe(S))savAdopte(m.s);return}
     if(m.k==="hi"){
+      if(banni(m.cid,m.n)){envoi({k:"non",a:m.cid,ej:1});if(!refuses.has(m.cid)&&(!toque||toque.cid!==m.cid)){toque={cid:m.cid,n:m.n,ej:1};dessine()}return}
       const mien=meme(m.n,S.noms[1]);
       // sa copie est plus récente que la mienne : je la récupère avant tout
       if(m.mod>modDe(S)+2000&&hiVeux!==m.sid&&(!S.guest||S.guest===m.cid||mien)){hiVeux=m.sid;envoi({k:"veux",a:m.cid});return}
       if(S.guest!==m.cid&&(!S.guest||mien&&m.prise)){S.guest=m.cid;toque=null;vuL=Date.now();if(!S.noms[1])S.noms[1]=String(m.n).slice(0,16);commit()}
       if(S.guest!==m.cid&&mien)return;
-      if(S.guest!==m.cid){toque={cid:m.cid,n:m.n};envoi({k:"non",a:m.cid});return dessine()}
+      if(S.guest!==m.cid){envoi({k:"non",a:m.cid});if(refuses.has(m.cid))return;toque={cid:m.cid,n:m.n};return dessine()}
       const la=enLigne();vuL=Date.now();
       if(m.n&&S.noms[1]!==m.n){S.noms[1]=String(m.n).slice(0,16);pointer();return commit()}
       pointer();
@@ -2683,9 +2684,9 @@ function message(m){
     }
   }else{
     if(m.k==="veux"){if(m.a===CID&&S)envoi({k:"rend",s:S});return}
-    if(m.k==="hb"){const la=enLigne();if(m.g!==CID){if(accepte)return dormir();vuL=Date.now();return salut1()}vuL=Date.now();accepte=true;if(complet){complet=false;dessine()}
+    if(m.k==="hb"){const la=enLigne();if(m.g!==CID){if(accepte){accepte=false;if(m.g)return dormir()}vuL=Date.now();return salut1()}vuL=Date.now();accepte=true;if(complet){complet=false;dessine()}
       if(!S||m.ep!==S.ep||m.v>S.v)salut();if(!la)dessine()}
-    else if(m.k==="non"&&m.a===CID&&!accepte){complet=true;vuL=Date.now();dessine()}
+    else if(m.k==="non"&&m.a===CID&&!accepte){complet=true;ejecte=!!m.ej;vuL=Date.now();dessine()}
     else if(m.k==="st"){
       if(m.s.guest!==CID)return;
       vuL=Date.now();complet=false;accepte=true;if(S&&(m.s.ep<S.ep||m.s.ep===S.ep&&m.s.v<S.v))return;
@@ -2695,7 +2696,7 @@ function message(m){
     }
   }
 }
-setInterval(()=>{if(salon){salut();pointer();const l=enLigne();if(l!==setInterval.l){setInterval.l=l;dessine()}else if(!S)dessine()}},4000);
+setInterval(()=>{if(salon){salut();pointer();const l=enLigne();if(l!==setInterval.l){setInterval.l=l;dessine()}else if(!S||!l)dessine()}},4000);
 setInterval(()=>dort||pousse(),1500);
 setInterval(()=>{if(["affaires","animal"].includes(ecran)&&S&&!dort&&!document.hidden)dessine()},5000);
 let cache=0;
@@ -2705,6 +2706,16 @@ addEventListener("online",()=>dort||relais.forEach(r=>r.relance()));
 /* ---------- SAUVEGARDE ----------
    L'identité est le prénom, pas le navigateur. L'état du salon est gardé, chiffré, sur les relais ("/sav") :
    un nouveau navigateur récupère tout puis reprend la place. Un seul appareil ou onglet actif par personne. */
+/* Retirer l'autre quand il n'est pas là : sa place se libère, et il devra être accepté pour revenir.
+   Si c'est l'hôte qui est retiré, celui qui reste devient l'hôte et garde tout. */
+let tEntre=Date.now(),ejSur=false,ejecte=false;const refuses=new Set();
+const banni=(c,n)=>!!S&&(S.bannis||[]).some(b=>b.c&&b.c===c||meme(b.n,n));
+const absent=()=>!solo&&!!S&&sync.fini&&!!S.noms[1-moi()]&&Date.now()-Math.max(vuL,tEntre)>18000&&(hote()||S.guest===CID&&!banni(CID,monNom));
+function ejecter(){
+  if(!absent())return;const i=1-moi(),n=S.noms[i],b=[...(S.bannis||[]).filter(x=>!meme(x.n,n)),{c:i?S.guest:"",n}].slice(-10);
+  if(!hote()){salon.hote=true;accepte=false;file=[];S.sc=[S.sc[1],S.sc[0]];S.noms=[monNom,null]}else S.noms[1]=null;
+  S.bannis=b;S.guest=null;S.jeu=null;S.g=null;S.mod=Date.now();S.ep=Math.max(Date.now(),S.ep+1);ejSur=false;toque=null;ecran="";vuL=0;garder();commit();salut();sauver(true);
+}
 let sync={fini:true,sav:null,t:0,t2:0},accepte=false,dort=false,apercu=null,attente=[],savT=0,savQuand=0;
 const meme=(a,b)=>!!a&&!!b&&cleNom(a)===cleNom(b);
 const modDe=s=>s?s.mod||Math.max(0,...Object.values(s.joueurs||{}).map(j=>j.vu||0)):-1;
@@ -2718,6 +2729,7 @@ function sauver(vite){
 function syncFin(){
   if(sync.fini)return;clearTimeout(sync.t);clearTimeout(sync.t0);clearTimeout(sync.t2);sync.fini=true;
   const loc=S,c=sync.sav,b=c&&modDe(c)>modDe(loc)?c:loc;
+  if(b&&b===c&&loc&&salon.hote&&b.noms[0]&&!meme(monNom,b.noms[0]))salon.hote=false;
   if(b){b.joueurs=fusionJ(b.joueurs,(b===c?loc:c||{})?.joueurs);if(meme(monNom,b.noms[0]))salon.hote=true;else if(meme(monNom,b.noms[1])&&!loc)salon.hote=false}
   if(salon.hote){S=b||neuf();S.noms[0]=monNom;S.ep=Math.max(Date.now(),S.ep+1);S.v++;codeAssure()}else S=b;
   garder();pointer();salut();if(salon.hote){envoi({k:"st",s:S});sauver()}
@@ -3154,13 +3166,14 @@ function page(){
     <form class="card" data-f="entrer"><label for="n">Ton prénom</label><input id="n" name="v" maxlength="16" autocomplete="given-name" required value="${esc(monNom)}"><button class="btn" style="margin:0">${inv?"Entrer":"Créer notre salon"}</button></form>${inv?"":`<h3>J'ai déjà une partie</h3><form class="card" data-f="code"><label for="cs">Ton lien ou ton code de secours</label><input id="cs" name="v" autocomplete="off" autocapitalize="characters" autocorrect="off" required placeholder="LUNE-TIGRE-SOUPE-4821"><button class="btn alt" style="margin:0;background:var(--bg)">Retrouver ma partie</button><p class="soft" role="status" style="margin:10px 0 0">${esc(cherche)}</p></form>`}`}
   if(dort)return `<h1>Tu joues ailleurs</h1><p>Votre salon est ouvert dans un autre onglet, un autre navigateur ou un autre téléphone, avec ton prénom. Rien n'est perdu.</p><button class="btn" data-l="reveil">Continuer ici</button>`;
   const co=relais.some(r=>r.ok);
+  if(complet&&ejecte)return `<h1>Place libérée</h1><p>Tu as été retiré(e) de ce salon pendant ton absence. Une demande vient de s'afficher chez l'autre : dès que c'est accepté, tu entres tout seul.</p>`;
   if(complet)return `<h1>Complet</h1><p>Les deux places sont prises. Si c'est bien toi, écris ton prénom exactement comme d'habitude, ou demande à l'autre de te laisser entrer.</p><button class="btn alt" data-l="changer">Changer de prénom</button>`;
   if(!S&&!sync.fini)return `<h1>Bonjour ${esc(monNom)}</h1><p>On retrouve votre partie…</p>`;
   if(!S)return `<h1>${co?"Toc toc…":"Connexion…"}</h1><p>${co?"On attend que l'autre ouvre le salon. Garde cette page ouverte, ça se lance tout seul.":"Ça prend quelques secondes."}</p><button class="btn" data-l="solo">🤖 Jouer contre le bot en attendant</button>`+(co&&Date.now()-debutAttente>12000?`<div class="card"><p>C'est toi qui as créé ce salon et tu as changé de téléphone ou de navigateur ?</p><button class="btn alt" data-l="reprendre">Reprendre mon salon</button></div>`:"");
   let h="";
   if(solo){const la=Date.now()-solo.vu<13000;h+=`<div class="banner"><p style="margin-bottom:8px">${la?`💌 ${esc(solo.qui||"L'autre")} est dans votre salon !`:"🤖 Partie contre le bot"}</p><button class="btn alt small" data-l="solofin">${la?"Rejoindre":"Revenir à notre salon"}</button></div>`}
   if(!co&&!solo)h+=`<div class="banner">Connexion perdue, on réessaie…</div>`;
-  if(toque&&hote())h+=`<div class="banner"><p>${esc(toque.n||"Quelqu'un")} veut entrer depuis un autre appareil, à la place de ${esc(nom(1))}.</p><button class="btn alt small" data-l="laisser">Laisser entrer</button> <button class="btn alt small" data-l="refuser">Refuser</button></div>`;
+  if(toque&&hote())h+=`<div class="banner"><p>${esc(toque.n||"Quelqu'un")} ${toque.ej?"a été retiré(e) du salon et veut revenir.":"veut entrer"+(S.noms[1]?" depuis un autre appareil, à la place de "+esc(nom(1)):"")+"."}</p><button class="btn alt small" data-l="laisser">Laisser entrer</button> <button class="btn alt small" data-l="refuser">Refuser</button></div>`;
   h+=entete();
   if(ecran==="atelier")return h+atelier();
   if(ecran==="classement")return h+classement();
@@ -3171,7 +3184,7 @@ function page(){
   if(ecran==="affaires")return h+affaires();
   if(ecran==="boulot")return h+boulot();
   const l=enLigne();
-  if(!S.noms[1]||!l)h+=`<div class="card">${S.noms[1]?`<h2>${esc(nom(1-moi()))} n'est pas là</h2><p class="soft">Le lien du salon reste toujours le même. Un petit rappel ?</p>`:`<h2>Invite ta moitié</h2><p class="soft">Envoie ce lien. Il n'y a que deux places, la première personne qui l'ouvre prend la deuxième.</p>`}<button class="btn" data-l="partager">Envoyer le lien</button><button class="btn alt" style="background:var(--bg)" data-l="solo">🤖 Jouer contre le bot en attendant</button></div>`;
+  if(!S.noms[1]||!l)h+=`<div class="card">${S.noms[1]?`<h2>${esc(nom(1-moi()))} n'est pas là</h2><p class="soft">Le lien du salon reste toujours le même. Un petit rappel ?</p>`:`<h2>Invite ta moitié</h2><p class="soft">Envoie ce lien. Il n'y a que deux places, la première personne qui l'ouvre prend la deuxième.</p>`}<button class="btn" data-l="partager">Envoyer le lien</button><button class="btn alt" style="background:var(--bg)" data-l="solo">🤖 Jouer contre le bot en attendant</button>${absent()?(ejSur?`<div class="banner" style="margin:12px 0 0"><p style="margin-bottom:8px">Retirer ${esc(nom(1-moi()))} ? Sa place se libère, et il faudra ton accord pour son retour. Classement, pièces, animal et maison restent.</p><button class="btn alt small" data-l="ejecter">Oui, retirer</button> <button class="btn alt small" data-l="ejnon">Annuler</button></div>`:`<button class="btn alt small" style="background:var(--bg)" data-l="ejecter">🚪 Retirer ${esc(nom(1-moi()))} du salon</button>`):""}</div>`;
   if(S.jeu){
     const j=trouve(S.jeu);
     h+=`<div class="bar"><b>${j?esc(j.emoji+" "+j.nom):""}</b><button class="btn alt small" data-m='{"t":"quit"}'>Quitter le jeu</button></div>`;
@@ -3219,8 +3232,10 @@ document.addEventListener("click",async e=>{
   if(d.r)return reagir(d.r);
   if(!d.l)return;
   if(d.l==="partager"){const u=lien();try{if(navigator.share)await navigator.share({text:"On joue ? 🎲",url:u});else{await navigator.clipboard.writeText(u);b.textContent="Lien copié ✓"}}catch(x){if(x.name!=="AbortError")prompt("Copie ce lien :",u)}return}
-  if(d.l==="laisser"&&toque){S.guest=toque.cid;S.noms[1]=toque.n;toque=null;vuL=Date.now();commit()}
-  if(d.l==="refuser"){toque=null;dessine()}
+  if(d.l==="ejecter"){if(ejSur)ejecter();else{ejSur=true;dessine()}return}
+  if(d.l==="ejnon"){ejSur=false;return dessine()}
+  if(d.l==="laisser"&&toque){S.bannis=(S.bannis||[]).filter(b=>b.c!==toque.cid&&!meme(b.n,toque.n));S.mod=Date.now();S.guest=toque.cid;S.noms[1]=toque.n;toque=null;vuL=Date.now();commit()}
+  if(d.l==="refuser"){if(toque)refuses.add(toque.cid);toque=null;dessine()}
   if(d.l==="atelier"){ecran="atelier";brouillon=null;dernier="";dessine()}
   if(d.l==="reveil"){if(solo){salon=solo.salon;solo=null}return entrer()}
   if(d.l==="pasmoi"){proposeNom="";return dessine()}
@@ -3277,7 +3292,7 @@ document.addEventListener("submit",e=>{
 function creer(packs,joueurs){const boc=salon?bocLire():[],foy=salon?foyLire():null;salon={id:rnd(14),k:b64(crypto.getRandomValues(new Uint8Array(16))),hote:true};sync={fini:true};accepte=dort=false;S=neuf();S.mod=1;if(packs)S.packs=packs;if(joueurs)S.joueurs=joueurs;if(boc.length)bocEcrire(boc);if(foy&&!foyVide(foy))foyEcrire(foy);vuL=0;toque=null;ecrire("onglet",SID);garder();codeAssure();history.replaceState(0,"",monLien());connecter();pointer();sauver();dessine()}
 function entrer(){
   clearTimeout(sync.t);clearTimeout(sync.t0);clearTimeout(sync.t2);sync={fini:false,sav:null,t:0,t2:0,t0:setTimeout(syncFin,9000)};
-  accepte=dort=complet=false;toque=null;hiVeux="";S=lire("etat."+salon.id,null);ecrire("onglet",SID);garder();history.replaceState(0,"",monLien());connecter();dernier="";dessine();
+  accepte=dort=complet=ejecte=ejSur=false;tEntre=Date.now();toque=null;hiVeux="";S=lire("etat."+salon.id,null);ecrire("onglet",SID);garder();history.replaceState(0,"",monLien());connecter();dernier="";dessine();
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}
 }
 function depart(){
