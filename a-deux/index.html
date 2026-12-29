@@ -437,14 +437,14 @@ const devine=(o,groupes,mot)=>{
         g.ch[me].map(([x,k])=>(k&&k!==k0?`<h3 style="margin:16px 0 0">${esc(k0=k)}</h3>`:"")+coup(esc(x),{choix:x},"opt",'style="padding:14px 18px;margin:8px 0"')).join("")+
         `<div class="grid" style="margin-top:14px">${coup("🔄 D'autres idées",{autres:1},"btn alt")}${coup("🎲 Au hasard",{hasard:1},"btn alt")}</div>`;
     }
+    const formDevine=()=>`<form data-f="devine" data-i="d${n}" style="margin-top:22px"><label for="dd">Ou tente ta chance (ça prend ton tour)</label><select id="dd" name="v"><option value="">Choisir…</option>${Object.entries(groupes()).map(([k,l])=>{const os=[...l].sort((a,b)=>a.localeCompare(b,"fr")).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");return k?`<optgroup label="${esc(k)}">${os}</optgroup>`:os}).join("")}</select><button class="btn alt" style="margin-top:0">C'est ça !</button></form>`;
     if(!g.fin){
       h+=`<div class="card"><p class="soft" style="margin:0">${mot}, à garder pour toi</p><h2 style="margin:0">${esc(g.p[me])}</h2></div>`;
       if(g.p[1-me]===null)return h+`<p class="soft">${lui} choisit encore…</p>`;
       h+=tourDe(attend?1-g.t:g.t,me);
       if(g.t!==g.pr&&g.ok[g.pr])h+=`<div class="banner">${g.t===me?lui+" a trouvé ! C'est ton dernier tour pour égaliser.":"Tu as trouvé ! "+lui+" a un dernier tour pour égaliser."}</div>`;
       if(attend)h+=`<h2>${esc(d.q)}</h2>`+(g.t===me?`<p class="soft">On attend la réponse de ${lui}…</p>`:coup("Oui",{n,r:1})+coup("Non",{n,r:0},"btn alt")+coup("Ça dépend",{n,r:2},"btn alt"));
-      else if(g.t===me)h+=`<form data-f="question" data-i="${n}"><label for="dq">Pose une question</label><input id="dq" name="v" maxlength="140" autocomplete="off" placeholder="Ça se mange chaud ?"><button class="btn" style="margin-top:0">Demander</button></form>
-        <form data-f="devine" data-i="d${n}" style="margin-top:22px"><label for="dd">Ou tente ta chance (ça prend ton tour)</label><select id="dd" name="v"><option value="">Choisir…</option>${Object.entries(groupes()).map(([k,l])=>{const os=[...l].sort((a,b)=>a.localeCompare(b,"fr")).map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");return k?`<optgroup label="${esc(k)}">${os}</optgroup>`:os}).join("")}</select><button class="btn alt" style="margin-top:0">C'est ça !</button></form>`;
+      else if(g.t===me)h+=solo?`<p class="soft">Choisis ta question :</p><div class="chips">${Object.values(PQ).filter(x=>!g.h.some(y=>y.s===me&&y.q===x)).map(x=>coup(x,{n,q:x},"")).join("")}</div>`+formDevine():`<form data-f="question" data-i="${n}"><label for="dq">Pose une question</label><input id="dq" name="v" maxlength="140" autocomplete="off" placeholder="Ça se mange chaud ?"><button class="btn" style="margin-top:0">Demander</button></form>`+formDevine();
       else h+=`<p class="soft">${lui} réfléchit à sa question…</p>`;
     }
     const l=g.h.filter(x=>x.r!==null);
@@ -847,7 +847,7 @@ const GENRES={
   connais:["Tu me connais ?","Une question par ligne","Quel est mon dessert préféré ?"]
 };
 const jeuPerso=p=>{const o={id:"x"+p.id,nom:p.nom,emoji:p.emoji||"🎁",couleur:"#fff6f9",desc:GENRES[p.genre][0]},l=()=>p.l;
-  return p.genre==="devine"?devine(o,()=>({"":p.l}),"Ton secret"):p.genre==="cartes"?cartes(o,l):p.genre==="connais"?connais(o,l):choix(o,l,p.genre==="qui")};
+  return p.genre==="devine"?devine(o,()=>({"":p.l}),"Ton secret"):p.genre==="cartes"?cartes(o,l):p.genre==="connais"?connais(o,l):choix({...o,bot:p.genre==="prefere"},l,p.genre==="qui")};
 const tousJeux=()=>[...JEUX,...S.packs.map(jeuPerso)];
 const trouve=id=>tousJeux().find(j=>j.id===id);
 
@@ -897,6 +897,7 @@ async function connecter(){
   relais=RELAIS.map(u=>new Relais(u,"adeux/v1/"+salon.id,recu,()=>{salut();dessine()}));
 }
 function envoi(m){
+  if(solo||!cle)return;
   m.sid=SID;m.cid=CID;m.mid=rnd(10);const c=cle;
   fileE=fileE.then(async()=>{const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},c,enc.encode(JSON.stringify(m))));
     const p=new Uint8Array(12+d.length);p.set(iv);p.set(d,12);relais.forEach(r=>r.pub(p))}).catch(()=>{});
@@ -1654,10 +1655,10 @@ jeu({id:"geo",nom:"Où sommes-nous ?",emoji:"🌍",couleur:"#9fe3d0",desc:"Perdu
 /* ---------- 4. SALON ---------- */
 const SID=rnd(8);let CID=lire("cid");if(!CID){CID=rnd(12);ecrire("cid",CID)}
 let monNom=lire("nom",""),salon=null,S=null,vuL=0,complet=false,toque=null,file=[],seq=0,ecran="",brouillon=null,debutAttente=Date.now();
-const hote=()=>salon&&salon.hote, moi=()=>hote()?0:1, enLigne=()=>Date.now()-vuL<13000;
+const hote=()=>salon&&salon.hote, moi=()=>hote()?0:1, enLigne=()=>!!solo||Date.now()-vuL<13000;
 const nom=i=>(S&&S.noms[i])||(i===0?"Joueur 1":"Joueur 2");
 const neuf=()=>({ep:Date.now(),v:0,noms:[monNom,null],guest:null,sc:[0,0],jeu:null,g:null,premier:0,packs:[],vu:{},acks:{},joueurs:{}});
-const garder=()=>{ecrire("salon",salon);ecrire("hote."+salon.id,salon.hote);if(S)ecrire("etat."+salon.id,S)};
+const garder=()=>{if(solo){if(S)ecrire("etat.solo",S);return}ecrire("salon",salon);ecrire("hote."+salon.id,salon.hote);if(S)ecrire("etat."+salon.id,S)};
 const lien=()=>location.href.split("#")[0]+"#"+salon.id+"."+salon.k;
 
 function piocher(cat,liste,n){
@@ -1692,16 +1693,17 @@ function appliquer(q,m){
   else if(m.t==="g"&&S.g){const j=trouve(S.jeu);if(j){const av=S.g.fin;j.jouer(S.g,q,m.a,{gagne:w=>S.sc[w]++,piocher});if(!av&&S.g.fin){reprise();enregistrer(S.jeu,S.g.fin.w)}}}
   else if(m.t==="oubli"&&S.joueurs&&!S.noms.some(n=>n&&cleNom(n)===m.c))delete S.joueurs[m.c];
 }
-function commit(){if(S.jeu&&ecran==="classement")ecran="";S.v++;garder();envoi({k:"st",s:S});dessine()}
+function commit(){if(S.jeu&&ecran==="classement")ecran="";S.v++;garder();envoi({k:"st",s:S});dessine();botPense()}
 function action(m){
   if(hote()){const f=S.g&&S.g.fin;appliquer(0,m);commit();fete(f)}
   else{file.push({n:++seq,m});pousse()}
 }
 const pousse=()=>{if(file.length)envoi({k:"act",f:file[0].n,l:file})};
-function salut(){if(!salon||!cle||!monNom)return;if(hote())envoi({k:"hb",v:S.v,ep:S.ep,g:S.guest});else envoi({k:"hi",n:monNom,v:S?S.v:-1,ep:S?S.ep:0})}
+function salut(){if(solo||!salon||!cle||!monNom)return;if(hote())envoi({k:"hb",v:S.v,ep:S.ep,g:S.guest});else envoi({k:"hi",n:monNom,v:S?S.v:-1,ep:S?S.ep:0})}
 function fete(avant){if(S.g&&S.g.fin&&!avant){const w=S.g.fin.w;["🎉","✨",w===moi()||w===null?"🥳":"😭","🎊"].forEach((e,i)=>setTimeout(()=>vole(e),i*130))}}
 
 function message(m){
+  if(solo)return soloMessage(m);
   if(m.k==="fx"){if(complet||hote()&&m.cid!==S.guest)return;vole(m.e);return}
   if(m.k==="live"){if(hote()&&m.cid!==S.guest)return;D.live=m.t;if(S&&S.jeu==="dessin"&&D.tout)D.tout();return}
   if(hote()){
@@ -1739,6 +1741,136 @@ let cache=0;
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cache=Date.now();return}if(!salon)return;if(Date.now()-cache>8000)relais.forEach(r=>r.relance());else salut()});
 addEventListener("online",()=>relais.forEach(r=>r.relance()));
 
+/* ---------- BOT ----------
+   Partie en solo, à part du salon : le bot joue la place 1, avec un niveau moyen.
+   BOT[jeu](g) renvoie null (rien à faire) ou {k: clé de la décision, d: délai en ms, a: () => coup}. */
+let solo=null,botT=0,botK="",botG=null,botM={};
+const hasard=(a,b)=>a+Math.random()*(b-a),chance=p=>Math.random()<p,un=l=>l[Math.random()*l.length|0];
+
+const p4Gagne=(b,c,q)=>{let r=5;while(r>=0&&b[r*7+c]!==-1)r--;if(r<0)return null;
+  for(const[y,x]of[[0,1],[1,0],[1,1],[1,-1]]){let n=1;for(const s of[1,-1])for(let k=1;k<4;k++){const Y=r+y*k*s,X=c+x*k*s;if(Y<0||Y>5||X<0||X>6||b[Y*7+X]!==q)break;n++}if(n>=4)return true}return false};
+const BACBOT=Object.fromEntries(`A,Amine,Aurillac,Algérie,Avocat,Aligot,Athlétisme,Autruche,Adidas,Avatar,Amour
+B,Bilal,Bordeaux,Belgique,Boulanger,Burger,Boxe,Baleine,Burger King,Batman,Bébé
+C,Camille,Casablanca,Canada,Coiffeur,Couscous,Cyclisme,Cheval,Carrefour,Cars,Chaton
+D,David,Dijon,Danemark,Dentiste,Daube,Danse,Dauphin,Decathlon,Dexter,Doudou
+E,Emma,Épinal,Espagne,Électricien,Escalope milanaise,Escrime,Éléphant,Evian,E.T.,Étoile
+F,Fatima,Fès,France,Facteur,Fondue,Football,Fourmi,Ferrari,Friends,Fripouille
+G,Gabriel,Grenoble,Grèce,Garagiste,Gnocchis,Golf,Girafe,Google,Gladiator,Gourmandise
+H,Hugo,Hyères,Hongrie,Horloger,Hamburger,Handball,Hibou,Honda,Harry Potter,Hérisson
+I,Inès,Issoire,Italie,Infirmier,Îles flottantes,,Iguane,Ikea,Inception,Idole
+J,Jules,Juvisy,Japon,Journaliste,Jambalaya,Judo,Jaguar,Jeep,Joker,Joli cœur
+L,Louis,Lyon,Liban,Libraire,Lasagnes,Lutte,Lion,Lacoste,Lupin,Loulou
+M,Mehdi,Marseille,Maroc,Maçon,Moussaka,Marathon,Mouton,McDonald's,Matrix,Mon cœur
+N,Nadia,Nantes,Norvège,Notaire,Nems,Natation,Narval,Nike,Narcos,Nounours
+O,Omar,Orléans,Oman,Opticien,Omelette,,Ours,Orange,Oppenheimer,Ourson
+P,Paul,Paris,Portugal,Plombier,Pizza,Pétanque,Panda,Peugeot,Peaky Blinders,Poussin
+R,Rayan,Rabat,Roumanie,Routier,Raclette,Rugby,Renard,Renault,Ratatouille,Roudoudou
+S,Sarah,Strasbourg,Suisse,Serveur,Sushi,Surf,Singe,Samsung,Shrek,Soleil
+T,Thomas,Toulouse,Tunisie,Taxi,Tajine,Tennis,Tigre,Toyota,Titanic,Trésor
+V,Victor,Valence,Vietnam,Vétérinaire,Vol-au-vent,Volley,Vache,Volvo,Venom,Vanille`.split("\n").map(l=>{const[a,...r]=l.split(",");return[a,r]}));
+
+// Plats : ce que chacun contient, pour répondre et poser des questions
+const PQ={M:"C'est un plat marocain ?",F:"C'est un plat français ?",v:"Il y a de la viande ?",b:"Il y a du bœuf ?",p:"Il y a du poulet ?",s:"Il y a du poisson ou des fruits de mer ?",q:"Il y a du fromage ?",t:"Il y a des pâtes ou des nouilles ?",r:"Il y a du riz ?",d:"Il y a des pommes de terre ?",n:"Il y a du pain, une galette ou une pâte ?",k:"C'est sucré ?",u:"Ça se mange avec les mains ?",o:"C'est une soupe ?",e:"Il y a des œufs ?",l:"C'est surtout des légumes ?",x:"C'est frit ?",h:"Ça se mange chaud ?"};
+const PA=Object.fromEntries(`Couscous:vlh,Tajine poulet citron olives:vph,Tajine kefta aux œufs:vbeh,Tajine agneau pruneaux:vh,Pastilla au poulet:vpneh,Pastilla au poisson:snh,Harira:vloh,Rfissa:vpnh,Msemen:nuh,Baghrir:nkuh,Briouates:vnuxh,Zaalouk:l,Taktouka:l,Méchoui:vuh,Tanjia:vh,Brochettes de kefta:vbuh,Bissara:loh,Seffa:tkh,Loubia:lh,Maakouda:dxuh,Batbout farci:vnuh,Sardines à la chermoula:sh,Chebakia:kuxn,Cornes de gazelle:kun
+Raclette:vqdh,Fondue savoyarde:qnh,Tartiflette:vqdh,Quiche:vqneh,Ratatouille:lh,Crêpe:nkeuh,Galette bretonne:vqneh,Hachis parmentier:vbdh,Poulet rôti:vph,Steak frites:vbdxh,Moules frites:sdxh,Bœuf bourguignon:vbh,Blanquette de veau:vh,Pot-au-feu:vblh,Aligot:qdh,Truffade:qdh,Gratin dauphinois:dh,Omelette:eh,Croque-monsieur:vqnuh,Soupe à l'oignon:qnloh,Coquillettes au beurre:th,Purée maison:dh,Cordon bleu:vpqxh,Croissant:nu
+Pâtes au saumon:tsh,Tasty crousty:vprxh,Pâtes bolognaise:vbth,Pâtes carbonara:vqteh,Pâtes au pesto:qth,Lasagnes:vbqth,Gnocchis:dh,Risotto:qrh,Pizza 4 fromages:qnuh,Pizza margherita:qnuh,Tacos français:vqdnuh,Kebab:vnuh,Burger:vbqnuh,Smash burger:vbqnuh,Hot-dog:vnuh,Nuggets:vpuxh,Tenders:vpuxh,Wings:vpuxh,Loaded fries:qdxh,Poke bowl:srl,Sushi:sru,Ramen:vteoh,Pad thaï:teh,Nems:vuxh,Riz cantonais:vreh,Poulet curry:vprh,Butter chicken:vph,Cheese naan:qnuh,Fajitas:vnuh,Chili con carne:vbh,Fish and chips:sdxh,Salade César:vpql,Bagel:nu,Wrap au poulet:vpnu`.split(/[,\n]/).map(x=>x.split(":")));
+const platA=(x,c)=>c==="M"?PLATS["🇲🇦 Marocain"].includes(x):c==="F"?PLATS["🇫🇷 Français"].includes(x):(PA[x]||"").includes(c);
+
+const BOT={
+  p4:g=>g.t!==1?null:{k:"p"+g.b.filter(x=>x>=0).length,d:hasard(700,1600),a(){
+    const C=[0,1,2,3,4,5,6].filter(c=>g.b[c]===-1),pose=(b,c,q)=>{b=[...b];let r=5;while(b[r*7+c]!==-1)r--;b[r*7+c]=q;return b};
+    const w=C.find(c=>p4Gagne(g.b,c,1));if(w!==undefined&&chance(.95))return{c:w};
+    const bl=C.find(c=>p4Gagne(g.b,c,0));if(bl!==undefined&&chance(.85))return{c:bl};
+    const sur=C.filter(c=>!p4Gagne(pose(g.b,c,1),c,0)),L=sur.length&&chance(.85)?sur:C;
+    return{c:un(L.flatMap(c=>Array(4-Math.abs(3-c)).fill(c)))}}},
+  prefere:g=>g.v[1]!==null?null:{k:"c"+g.i,d:hasard(1200,3500),a:()=>({i:g.i,v:Math.random()*2|0})},
+  memory(g){
+    if(botM.up!==g.up.join()){const av=(botM.up||"").split(",");g.up.forEach(k=>{if(!av.includes(String(k))&&chance(.45))(botM.vu=botM.vu||new Set()).add(k)});botM.up=g.up.join()}
+    if(g.t!==1)return null;
+    return{k:"m"+g.up.join()+"/"+g.g.join(""),d:hasard(900,1500),a(){
+      const libres=g.g.map((v,k)=>k).filter(k=>g.g[k]===-1),vu=[...(botM.vu||[])].filter(k=>g.g[k]===-1);
+      if(g.up.length===1){const u=g.up[0],m=vu.find(k=>k!==u&&g.c[k]===g.c[u]);return{k:m!==undefined?m:un(libres.filter(k=>k!==u))}}
+      const p=vu.find(k=>vu.some(z=>z!==k&&g.c[z]===g.c[k]));if(p!==undefined)return{k:p};
+      const inc=libres.filter(k=>!vu.includes(k));return{k:un(inc.length?inc:libres)}}}},
+  reflexe(g){
+    if(!g.pret[1])return{k:"p"+g.r,d:500,a:()=>({r:g.r,pret:1})};
+    if(!g.pret[0]||g.m[1]!==null)return null;
+    const tot=chance(.06),ms=Math.round(hasard(270,430));return{k:"m"+g.r,d:tot?g.d*.7:g.d+ms,a:()=>({r:g.r,ms:tot?-1:ms})}},
+  nombre(g){
+    if(g.p[1]===null)return{k:"c",d:800,a:()=>({hasard:1})};
+    if(g.p[0]===null||g.t!==1)return null;
+    return{k:"n"+g.h.length,d:hasard(1200,2600),a(){
+      const h=g.h.filter(x=>x.s===1&&chance(.6)),L=[];for(let v=100;v<1000;v++){const s=String(v);if(!g.h.some(x=>x.s===1&&x.v===s)&&h.every(x=>comparer(x.v,s).join()===x.c.join()))L.push(s)}
+      return{n:g.h.length,v:L.length?un(L):auHasard()}}}},
+  plat(g){
+    if(g.p[1]===null)return{k:"c",d:1200,a:()=>({choix:un(g.ch[1])[0]})};
+    if(g.p[0]===null)return null;
+    const n=g.h.length,der=g.h[n-1];
+    if(der&&der.r===null){if(der.s!==0)return null;return{k:"r"+n,d:hasard(700,1400),a(){const c=Object.keys(PQ).find(k=>PQ[k]===der.q);return{n,r:c?+platA(g.p[1],c):2}}}}
+    if(g.t!==1)return null;
+    return{k:"q"+n,d:hasard(1200,2400),a(){
+      const miens=g.h.filter(x=>x.s===1),dits=miens.filter(x=>x.d).map(x=>x.q),pose=miens.filter(x=>!x.d);
+      let L=Object.keys(PA).filter(x=>!dits.includes(x));
+      const L2=L.filter(x=>pose.every(y=>{const c=Object.keys(PQ).find(k=>PQ[k]===y.q);return y.r===2||!c||+platA(x,c)===y.r}));if(L2.length)L=L2;
+      const Q=Object.keys(PQ).filter(c=>!pose.some(y=>y.q===PQ[c])).map(c=>[c,Math.abs(L.filter(x=>platA(x,c)).length/L.length-.5)]).filter(x=>x[1]<.5).sort((a,b)=>a[1]-b[1]);
+      return L.length<=2||!Q.length||L.length<=5&&chance(.35)?{n,devine:un(L)}:{n,q:PQ[un(Q.slice(0,4))[0]]}}}},
+  images(g){
+    if(g.w!==null)return null;const i=g.i;
+    if(g.pas[0]&&!g.pas[1])return{k:"p"+i,d:900,a:()=>({i,passe:1})};
+    const p=botM["i"+i]=botM["i"+i]||{ok:chance(.65),d:hasard(9000,26000)};
+    if(p.ok)return{k:"f"+i,d:p.d,a:()=>({i,essai:g.q[i].split("|")[0].split("/")[0]})};
+    return g.e[1]?null:{k:"e"+i,d:p.d*.6,a:()=>({i,essai:un(lignes(IMAGES).filter(x=>x!==g.q[i])).split("|")[0].split("/")[0]})}},
+  quiz(g){
+    if(g.etat!=="jeu"||g.v[1]!==null)return null;const i=g.i,d=Math.min(hasard(2800,9000),g.d?g.d*900:1e9);
+    return{k:"q"+i,d,a(){const b=g.q[i].b;return{i,v:chance(.62)?b:un([0,1,2,3].filter(x=>x!==b)),ms:Math.round(d)}}}},
+  geo(g){
+    if(g.etat!=="jeu"||g.v[1])return null;const l=g.lieu;
+    if(g.pas[0]&&!g.pas[1])return{k:"a"+l.id,d:800,a:()=>({r:g.r,l:l.id,autre:1})};
+    return{k:"g"+l.id,d:Math.min(hasard(15000,40000),g.d?g.d*800:1e9),a(){
+      const km=g.mode==="fr"?25*Math.pow(16,Math.random()):150*Math.pow(25,Math.random()),t=Math.random()*2*Math.PI,la=Math.max(-70,Math.min(75,l.la+km/111*Math.cos(t)));
+      return{r:g.r,l:l.id,v:{la,lo:((l.lo+km/111*Math.sin(t)/Math.cos(la*Math.PI/180)+540)%360)-180}}}}},
+  bac(g){
+    if(g.etat==="jeu"&&!g.v[1]){const T=(g.d||110)*1000;return{k:(g.stop?"s":"j")+g.r,d:g.stop?hasard(4000,8000):3000+T*hasard(.5,.85),a:()=>({r:g.r,v:g.c.map(c=>chance(.7)?(BACBOT[g.l]||[])[c]||"":"")})}}
+    if(g.etat==="notes"&&!g.ok[1])return{k:"o"+g.r+JSON.stringify(g.j)+g.ok[0],d:1200,a:()=>({r:g.r,ok:1})};
+    return null},
+  douze(g){
+    const M=g.m&&g.m[1],cach=()=>M.map((c,k)=>k).filter(k=>!M[k].u&&!M[k].x);
+    if(g.etat==="retourne"){const v=M.filter(c=>c.u).length;return v>=2?null:{k:"r"+g.r+v,d:700,a:()=>({k:un(cach())})}}
+    if(g.etat!=="tour"||g.t!==1)return null;const n=g.n;
+    // gain attendu à poser la carte v à la place k (une carte cachée vaut environ 5)
+    const gain=(v,k)=>{const c=M[k],col=[k%4,k%4+4,k%4+8].filter(j=>j!==k).map(j=>M[j]),m=x=>col.filter(z=>z.u&&!z.x&&z.v===x).length;return(c.u?c.v:5)-v+(v>0?m(v)*(m(v)===2?v:2.5):0)-(c.u&&c.v>0&&m(c.v)?c.v*.7:0)};
+    const mieux=v=>M.map((c,k)=>k).filter(k=>!M[k].x).map(k=>[gain(v,k),k]).sort((a,b)=>b[0]-a[0])[0];
+    return{k:"t"+n,d:hasard(900,1700),a(){
+      if(g.doit)return{n,k:un(cach())};
+      if(!g.main){const h=g.df[g.df.length-1];return{n,prend:h!==undefined&&mieux(h)[0]>=2.5&&chance(.9)?"defausse":"pioche"}}
+      const[x,k]=mieux(g.main.v);if(g.main.d||x>=1)return{n,k};
+      // ne pas retourner la dernière carte avec un gros total
+      return{n,jette:1}}}}
+};
+const botSait=j=>BOT[j.id]||j.bot;
+function botPense(){
+  const g=solo&&S&&S.g;if(botG!==g){clearTimeout(botT);botK="";botG=g;botM={}}
+  if(!g||g.fin){clearTimeout(botT);botK="";return}
+  const f=BOT[S.jeu]||(trouve(S.jeu)||{}).bot&&BOT.prefere,x=f?f(g):null;
+  if(!x){clearTimeout(botT);botK="";return}
+  if(x.k===botK)return;clearTimeout(botT);botK=x.k;
+  botT=setTimeout(()=>{if(!solo||!S||S.g!==g||g.fin)return;botK="";const av=g.fin;try{appliquer(1,{t:"g",a:x.a()})}catch(e){console.error(e)}commit();fete(av)},x.d);
+}
+function soloDebut(){
+  if(solo)return;solo={salon,S,vu:0,qui:""};salon={id:"solo",hote:true};
+  const packs=S?S.packs:[];S=lire("etat.solo")||neuf();Object.assign(S,{noms:[monNom,"Robot"],guest:"bot",packs,jeu:null,g:null});
+  if(!S.joueurs)S.joueurs={};ecran="";dernier="";commit();
+}
+function soloFin(){
+  if(!solo)return;garder();const x=solo;solo=null;botPense();clearInterval(geo.t);clearInterval(quizT);clearInterval(bac.t);
+  salon=x.salon;S=x.S;vuL=0;debutAttente=Date.now();ecran="";dernier="";salut();dessine();
+}
+// Pendant une partie contre le bot, on guette juste l'arrivée de l'autre
+function soloMessage(m){
+  const r=solo;if(!(m.k==="hb"&&!r.salon.hote||m.k==="hi"&&r.salon.hote&&(!r.S||!r.S.guest||r.S.guest===m.cid)))return;
+  const neuf=Date.now()-r.vu>13000;r.vu=Date.now();r.qui=m.k==="hi"?m.n:(r.S&&r.S.noms[0])||"";if(neuf)dessine();
+}
+
 function vole(e){const d=document.createElement("div");d.className="fly";d.textContent=String(e).slice(0,8);d.style.left=10+Math.random()*70+"%";d.style.setProperty("--r",(Math.random()*50-25)+"deg");document.body.append(d);setTimeout(()=>d.remove(),2000)}
 const reagir=e=>{vole(e);envoi({k:"fx",e})};
 
@@ -1757,7 +1889,7 @@ function fondre(a,b){
 }
 let dernier="";
 function dessine(){
-  const h=page(),el=$("#app"),cle=!salon||!monNom?"entree":S?(ecran||S.jeu||"accueil"):"attente";
+  const h=page(),el=$("#app"),cle=!salon||!monNom?"entree":(solo?"solo-":"")+(S?(ecran||S.jeu||"accueil"):"attente");
   if(cle!==dernier){el.innerHTML=h;dernier=cle;scrollTo(0,0)}
   else{const t=document.createElement("template");t.innerHTML=h;const d=document.createElement("div");d.append(t.content);fondre(el,d)}
   if(S&&S.g&&!ecran){const j=trouve(S.jeu);if(j&&j.apres&&!S.g.fin)j.apres(el,S.g,moi())}
@@ -1771,15 +1903,16 @@ function page(){
     <form class="card" data-f="entrer"><label for="n">Ton prénom</label><input id="n" name="v" maxlength="16" autocomplete="given-name" required value="${esc(monNom)}"><button class="btn" style="margin:0">${inv?"Entrer":"Créer notre salon"}</button></form>`}
   const co=relais.some(r=>r.ok);
   if(complet)return `<h1>Complet</h1><p>Les deux places sont prises. Si c'est bien toi, depuis un autre téléphone ou navigateur, demande à l'autre de te laisser entrer : une demande s'affiche sur son écran.</p>`;
-  if(!S)return `<h1>${co?"Toc toc…":"Connexion…"}</h1><p>${co?"On attend que l'autre ouvre le salon. Garde cette page ouverte, ça se lance tout seul.":"Ça prend quelques secondes."}</p>`+(co&&Date.now()-debutAttente>12000?`<div class="card"><p>C'est toi qui as créé ce salon et tu as changé de téléphone ou de navigateur ?</p><button class="btn alt" data-l="reprendre">Reprendre mon salon</button></div>`:"");
+  if(!S)return `<h1>${co?"Toc toc…":"Connexion…"}</h1><p>${co?"On attend que l'autre ouvre le salon. Garde cette page ouverte, ça se lance tout seul.":"Ça prend quelques secondes."}</p><button class="btn" data-l="solo">🤖 Jouer contre le bot en attendant</button>`+(co&&Date.now()-debutAttente>12000?`<div class="card"><p>C'est toi qui as créé ce salon et tu as changé de téléphone ou de navigateur ?</p><button class="btn alt" data-l="reprendre">Reprendre mon salon</button></div>`:"");
   let h="";
-  if(!co)h+=`<div class="banner">Connexion perdue, on réessaie…</div>`;
+  if(solo){const la=Date.now()-solo.vu<13000;h+=`<div class="banner"><p style="margin-bottom:8px">${la?`💌 ${esc(solo.qui||"L'autre")} est dans votre salon !`:"🤖 Partie contre le bot"}</p><button class="btn alt small" data-l="solofin">${la?"Rejoindre":"Revenir à notre salon"}</button></div>`}
+  if(!co&&!solo)h+=`<div class="banner">Connexion perdue, on réessaie…</div>`;
   if(toque&&hote())h+=`<div class="banner"><p>${esc(toque.n||"Quelqu'un")} veut entrer depuis un autre appareil, à la place de ${esc(nom(1))}.</p><button class="btn alt small" data-l="laisser">Laisser entrer</button> <button class="btn alt small" data-l="refuser">Refuser</button></div>`;
   h+=entete();
   if(ecran==="atelier")return h+atelier();
   if(ecran==="classement")return h+classement();
   const l=enLigne();
-  if(!S.noms[1]||!l)h+=`<div class="card">${S.noms[1]?`<h2>${esc(nom(1-moi()))} n'est pas là</h2><p class="soft">Le lien du salon reste toujours le même. Un petit rappel ?</p>`:`<h2>Invite ta moitié</h2><p class="soft">Envoie ce lien. Il n'y a que deux places, la première personne qui l'ouvre prend la deuxième.</p>`}<button class="btn" data-l="partager">Envoyer le lien</button></div>`;
+  if(!S.noms[1]||!l)h+=`<div class="card">${S.noms[1]?`<h2>${esc(nom(1-moi()))} n'est pas là</h2><p class="soft">Le lien du salon reste toujours le même. Un petit rappel ?</p>`:`<h2>Invite ta moitié</h2><p class="soft">Envoie ce lien. Il n'y a que deux places, la première personne qui l'ouvre prend la deuxième.</p>`}<button class="btn" data-l="partager">Envoyer le lien</button><button class="btn alt" style="background:var(--bg)" data-l="solo">🤖 Jouer contre le bot en attendant</button></div>`;
   if(S.jeu){
     const j=trouve(S.jeu);
     h+=`<div class="bar"><b>${j?esc(j.emoji+" "+j.nom):""}</b><button class="btn alt small" data-m='{"t":"quit"}'>Quitter le jeu</button></div>`;
@@ -1789,21 +1922,21 @@ function page(){
     h+=`<section>${j.vue(S.g,m)}</section>`;
   }else{
     const cl=classes();
-    h+=`<button class="podium" data-l="classement"><b>🏆 Classement</b><span>${cl.some(f=>f.n)?cl.slice(0,3).map((f,i)=>`${i+1}. ${esc(f.nom)} ${f.pts} pt${f.pts>1?"s":""}`).join(" · "):"Jouez une partie pour le lancer."}</span></button>`;
-    h+=`<h2>On joue à quoi ?</h2><div class="grid">${tousJeux().map(j=>`<button class="tile" style="--t:${j.couleur}" data-m="${esc(JSON.stringify({t:"start",id:j.id}))}"><i>${esc(j.emoji)}</i><b>${esc(j.nom)}</b><span>${esc(j.desc)}</span></button>`).join("")}
-    <button class="tile" style="--t:#35102b;color:#fff" data-l="atelier"><i>🛠️</i><b>L'atelier</b><span>Inventez votre propre jeu.</span></button></div>
-    <p style="margin-top:22px"><button class="btn alt small" data-l="partager">Renvoyer le lien</button> <button class="btn alt small" data-l="nouveau">Nouveau salon</button></p>`;
+    h+=`<button class="podium" data-l="classement"><b>🏆 ${solo?"Contre le bot":"Classement"}</b><span>${cl.some(f=>f.n)?cl.slice(0,3).map((f,i)=>`${i+1}. ${esc(f.nom)} ${f.pts} pt${f.pts>1?"s":""}`).join(" · "):"Jouez une partie pour le lancer."}</span></button>`;
+    h+=`<h2>On joue à quoi ?</h2><div class="grid">${tousJeux().filter(j=>!solo||botSait(j)).map(j=>`<button class="tile" style="--t:${j.couleur}" data-m="${esc(JSON.stringify({t:"start",id:j.id}))}"><i>${esc(j.emoji)}</i><b>${esc(j.nom)}</b><span>${esc(j.desc)}</span></button>`).join("")}
+${solo?"":`<button class="tile" style="--t:#35102b;color:#fff" data-l="atelier"><i>🛠️</i><b>L'atelier</b><span>Inventez votre propre jeu.</span></button>`}</div>`;
+    h+=solo?`<p class="soft" style="margin-top:18px;font-size:15px">Les jeux comme « Dessine, devine » ou « Action ou vérité » se jouent seulement à deux. Les points contre le bot ne comptent pas dans votre classement.</p>`:`<p style="margin-top:22px"><button class="btn alt small" data-l="partager">Renvoyer le lien</button> <button class="btn alt small" data-l="nouveau">Nouveau salon</button> <button class="btn alt small" data-l="solo">🤖 Contre le bot</button></p>`;
   }
   return h+`<nav class="react" aria-label="Réactions">${["❤️","😂","😘","😱","😡","👏"].map(e=>`<button data-r="${e}">${e}</button>`).join("")}</nav>`;
 }
 let oubli=null;
 function classement(){
   const cl=classes(),ici=S.noms.filter(Boolean).map(cleNom),jeux=tousJeux().map(j=>[j,cl.filter(f=>f.pj[j.id])]).filter(x=>x[1].length),pl=(n,m)=>n+" "+m+(n>1?"s":"");
-  return `<div class="bar"><b>🏆 Classement</b><button class="btn alt small" data-l="fermer">Retour</button></div>`+
+  return `<div class="bar"><b>🏆 ${solo?"Contre le bot":"Classement"}</b><button class="btn alt small" data-l="fermer">Retour</button></div>`+
   cl.map((f,i)=>{const c=cleNom(f.nom);return `<div class="jr"><b>${["🥇","🥈","🥉"][i]||i+1}</b><div><strong>${esc(f.nom)}</strong><small>${pl(f.v,"victoire")} sur ${pl(f.n,"partie")}</small><small>${pl(f.co,"connexion")}, ${ici.includes(c)&&(c===cleNom(monNom)||enLigne())?"en ligne":"vu "+quand(f.vu)}</small>${ici.includes(c)?"":`<button class="btn alt small" style="background:var(--bg);margin-top:8px" data-l="oubli" data-id="${esc(c)}">${oubli===c?"Sûr ?":"Retirer"}</button>`}</div><em>${f.pts}<small>pts</small></em></div>`}).join("")+
   `<p class="soft" style="font-size:15px">Victoire : 3 points. Égalité ou jeu à faire ensemble : 1 point chacun.</p>`+
   (jeux.length?`<h3>Jeu par jeu</h3>`+jeux.map(([j,l])=>`<div class="nt"><b>${esc(j.emoji+" "+j.nom)}</b><p style="margin:4px 0 0">${l.some(f=>f.pj[j.id][0])?[...l].sort((a,b)=>b.pj[j.id][0]-a.pj[j.id][0]).map(f=>`${esc(f.nom)} ${f.pj[j.id][0]}`).join(" · ")+` <span class="soft">(victoires)</span>`:`<span class="soft">${pl(Math.max(...l.map(f=>f.pj[j.id][1])),"partie")}, pas encore de victoire</span>`}</p></div>`).join(""):"")+
-  `<h3>Quelqu'un d'autre joue sur ce téléphone ?</h3><button class="btn alt" data-l="changer">Changer de prénom</button>`;
+  (solo?"":`<h3>Quelqu'un d'autre joue sur ce téléphone ?</h3><button class="btn alt" data-l="changer">Changer de prénom</button>`);
 }
 function atelier(){
   const b=brouillon||{genre:"cartes",nom:"",emoji:"",l:[]},G=GENRES[b.genre];
@@ -1828,6 +1961,8 @@ document.addEventListener("click",async e=>{
   if(d.l==="laisser"&&toque){S.guest=toque.cid;S.noms[1]=toque.n;toque=null;vuL=Date.now();commit()}
   if(d.l==="refuser"){toque=null;dessine()}
   if(d.l==="atelier"){ecran="atelier";brouillon=null;dernier="";dessine()}
+  if(d.l==="solo")return soloDebut();
+  if(d.l==="solofin")return soloFin();
   if(d.l==="classement"){ecran="classement";oubli=null;dernier="";dessine()}
   if(d.l==="oubli"){if(oubli===d.id){oubli=null;action({t:"oubli",c:d.id})}else{oubli=d.id;dessine()}}
   if(d.l==="changer"){ecran="";monNom="";dessine()}
