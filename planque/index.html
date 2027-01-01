@@ -28,7 +28,7 @@ input{width:100%;padding:14px 16px;border:2px solid var(--trait);border-radius:1
 .j{display:flex;align-items:center;gap:12px;background:var(--carte);border-radius:18px;padding:10px 14px;margin:8px 0;width:100%;text-align:left}.j i{font-style:normal;font-size:32px;line-height:1}.j span{flex:1;min-width:0}.j b{display:block;overflow:hidden;text-overflow:ellipsis}.j small{color:var(--doux);font-size:14px}.j.ch{background:var(--nuit);color:#fff}.j.ch small{color:#ffe08a}.j em{font-style:normal;font-weight:800;font-size:20px}.j.off{opacity:.5}
 .puces{display:flex;flex-wrap:wrap;gap:8px}.puces button{min-height:44px;padding:8px 15px;border-radius:99px;background:var(--carte);font-weight:800;font-size:15px}.puces .on{background:var(--nuit);color:#fff}
 ol{margin:0;padding-left:22px}li{margin:0 0 7px}
-#fond{position:fixed;inset:0;background:#0c0e22;z-index:4;overflow:hidden}#fond video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#fond{position:fixed;inset:0;background:#0c0e22;z-index:4;overflow:hidden}#fond.off{opacity:0;z-index:-1;pointer-events:none}#fond video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #scene{position:fixed;inset:0;color:#fff;overflow:hidden;z-index:5;user-select:none;-webkit-user-select:none}
 .haut{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 34px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:linear-gradient(#0c0e22cc,transparent)}
 .bas{position:absolute;bottom:0;left:0;right:0;padding:40px 14px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0c0e22d9)}
@@ -46,7 +46,7 @@ ol{margin:0;padding-left:22px}li{margin:0 0 7px}
 </style>
 </head>
 <body>
-<div id="fond" hidden></div>
+<div id="fond" class="off"><video id="v" muted playsinline autoplay></video></div>
 <main id="app"></main>
 <script id="moteur" type="text/plain">var module={exports:{}};
 /* jsfeat
@@ -75,14 +75,16 @@ var jsfeat=jsfeat||{REVISION:"ALPHA"};(function(r){var o=1.192092896e-7;var l=1e
 /* Reconnaissance d'un endroit : points ORB (jsfeat), appariement par niveau, homographie RANSAC.
    Une cachette = plusieurs vues (refs). On renvoie où tombe l'objet dans l'image regardée. */
 const VW=360,VH=480,NIV=[1,.72,.52,.37],refs=new Map();
-function gris(buf,w,h){const m=new jsfeat.matrix_t(w,h,jsfeat.U8C1_t);m.data.set(buf);return m}
+function gris(buf,w,h){ // contraste étalé : une pièce sombre garde ses détails
+  const m=new jsfeat.matrix_t(w,h,jsfeat.U8C1_t),hi=new Uint32Array(256);for(let i=0;i<buf.length;i+=3)hi[buf[i]]++;const tot=Math.ceil(buf.length/3);let a=0,b=255,s=0;while(a<255&&(s+=hi[a])<tot*.01)a++;s=0;while(b>0&&(s+=hi[b])<tot*.01)b--;
+  const k=Math.min(4,Math.max(1,235/Math.max(1,b-a))),T=new Uint8ClampedArray(256);for(let i=0;i<256;i++)T[i]=k>1?10+(i-a)*k:i;for(let i=0;i<buf.length;i++)m.data[i]=T[buf[i]];return m}
 function reduit(src,s){if(s===1)return src;const w=Math.round(src.cols*s),h=Math.round(src.rows*s),m=new jsfeat.matrix_t(w,h,jsfeat.U8C1_t);jsfeat.imgproc.resample(src,m,w,h);return m}
 const UM=new Int32Array([15,15,15,15,14,14,14,13,13,12,11,10,9,8,6,3,0]);
 function angle(img,px,py){const s=img.data,st=img.cols,c=py*st+px;let m01=0,m10=0;for(let u=-15;u<=15;u++)m10+=u*s[c+u];for(let v=1;v<=15;v++){let vs=0;const d=UM[v];for(let u=-d;u<=d;u++){const a=s[c+u+v*st],b=s[c+u-v*st];vs+=a-b;m10+=u*(a+b)}m01+=v*vs}return Math.atan2(m01,m10)}
 // points répartis sur une grille, pour ne pas tout prendre sur un seul objet
 function points(img,max){
   const f=new jsfeat.matrix_t(img.cols,img.rows,jsfeat.U8C1_t);jsfeat.imgproc.gaussian_blur(img,f,5);
-  let n=0,C;for(const seuil of[18,9]){C=Array.from({length:img.cols*img.rows>>2},()=>new jsfeat.keypoint_t(0,0,0,0));jsfeat.fast_corners.set_threshold(seuil);n=jsfeat.fast_corners.detect(img,C,17);if(n>max)break}
+  let n=0,C;for(const seuil of[18,9,5]){C=Array.from({length:img.cols*img.rows>>2},()=>new jsfeat.keypoint_t(0,0,0,0));jsfeat.fast_corners.set_threshold(seuil);n=jsfeat.fast_corners.detect(img,C,17);if(n>max)break}
   const G=8,L=Math.ceil(max/(G*G)*1.8),cases=new Map();for(let i=0;i<n;i++){const k=C[i],c=(k.y*G/img.rows|0)*G+(k.x*G/img.cols|0);if(!cases.has(c))cases.set(c,[]);cases.get(c).push(k)}
   let P=[];for(const l of cases.values()){l.sort((a,b)=>b.score-a.score);const g=[];for(const k of l){if(g.length>=L)break;if(g.every(o=>Math.abs(o.x-k.x)>3||Math.abs(o.y-k.y)>3))g.push(k)}P.push(...g)}
   P.sort((a,b)=>b.score-a.score);P=P.slice(0,max);for(const k of P)k.angle=angle(f,k.x,k.y);
@@ -121,7 +123,7 @@ function traite(m){
   if(m.t==="ref"){if(!refs.has(m.o))refs.set(m.o,[]);const v=vue(m.buf);refs.get(m.o)[m.i]={v,p:m.p};return{n:v[0].n,cases:v[0].cases}}
   if(m.t==="oubli"){m.o===undefined?refs.clear():refs.delete(m.o);return{}}
   if(m.t==="nb"){const v=points(gris(m.buf,VW,VH),260);return{n:v.n,cases:v.cases}}
-  if(m.t==="q"){const Q=vue(m.buf,340),r={};for(const o of m.objs){const l=(refs.get(o)||[]).filter(Boolean);if(l.length)r[o]=chercheObjet(Q,l)}return{r}}
+  if(m.t==="q"){const Q=vue(m.buf,340),r={};for(const o of m.objs){const l=(refs.get(o)||[]).filter(Boolean);if(l.length)r[o]=chercheObjet(Q,l)}return{r,n:Q[0].n}}
 }
 if(typeof self!=="undefined"&&typeof window==="undefined")self.onmessage=e=>{let r;try{r=traite(e.data)}catch(x){r={err:String(x)}}self.postMessage({id:e.data.id,...r})};
 </script>
@@ -193,7 +195,7 @@ function appliquer(c,a){
     if(a.t==="pose"&&o&&a.nb>0&&(S.ph==="cache"||!o.nb)){o.nb=a.nb;o.g=a.g;o.col=String(a.col||"").slice(0,40)}
     else if(a.t==="mot"&&o)o.mot=String(a.x||"").slice(0,60);
     else if(a.t==="retire"&&o&&S.ph==="cache"){o.nb=0;o.mot=""}
-    else if(a.t==="trouve"&&c===S.ch&&S.ph==="chasse"&&S.O[a.o]&&S.O[a.o].nb&&S.O[a.o].tr==null){S.O[a.o].tr=Date.now()-S.t0;if(Object.values(S.O).every(x=>x.tr!=null||x.rate))finir()}
+    else if((a.t==="trouve"&&c===S.ch||a.t==="avoue"&&a.o===c)&&S.ph==="chasse"&&S.O[a.o]&&S.O[a.o].nb&&S.O[a.o].tr==null){S.O[a.o].tr=Date.now()-S.t0;if(Object.values(S.O).every(x=>x.tr!=null||x.rate))finir()}
   }
 }
 function horlogeH(){ // passages de phase, chez l'hôte seulement
@@ -203,7 +205,7 @@ function horlogeH(){ // passages de phase, chez l'hôte seulement
   let ch=false;for(const j of S.J){const on=j.c===CID||t-(vuJ[j.c]||0)<14000?1:0;if(on!==j.on){j.on=on;ch=true}}if(ch)commit();
 }
 function message(m){
-  if(m.k==="img")return imgRecue(m);
+  if(m.k==="img")return imgRecue(m);if(m.k==="piste"||m.k==="pasla")return pisteMsg(m);
   if(m.k==="veux"){if(m.o===CID||hote()&&!(J(m.o)||{}).on)imgEnvoie(m.o,m.i,m.man);return}
   if(hote()){
     if((m.k==="hb"||m.k==="st")&&(m.ep||m.s.ep)>S.ep){salon.hote=false;S=null;garder();return salut()}
@@ -232,9 +234,14 @@ const VW=360,VH=480,CAM={ok:false,v:null,err:""},cv=document.createElement("canv
 async function camera(){
   CAM.err="";if(CAM.ok)return true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){CAM.err="Ce navigateur bloque la caméra. Ouvre le lien dans Safari ou Chrome.";dessine();return false}
-  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}}}),v=CAM.v=CAM.v||document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.srcObject=f;f.getVideoTracks()[0].onended=()=>{CAM.ok=false;dessine()};await v.play();CAM.ok=true;son(0);veille();if(hote()){const j=moi();if(j){j.cam=1;commit()}}else salut();dessine();return true}
+  try{const f=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}}}),v=CAM.v=$("#v");CAM.f=f;v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.srcObject=f;f.getVideoTracks()[0].onended=()=>{CAM.ok=false;dessine()};await v.play();CAM.ok=true;son(0);veille();if(hote()){const j=moi();if(j){j.cam=1;commit()}}else salut();dessine();return true}
   catch(e){CAM.err=e.name==="NotAllowedError"?"Caméra refusée. Autorise-la dans les réglages du navigateur, puis recharge la page.":"Impossible d'ouvrir la caméra. Ferme les autres applis qui l'utilisent, puis réessaie.";dessine();return false}
 }
+// iPhone fige parfois la caméra : on la surveille et on la rouvre
+let garT=-1,garH=0,garN=0;
+async function rouvre(){if(CAM.re)return;CAM.re=true;try{CAM.f&&CAM.f.getTracks().forEach(t=>{t.onended=null;t.stop()})}catch{}CAM.ok=false;const ok=await camera();CAM.re=false;garH=Date.now();garT=-1;return ok}
+setInterval(()=>{const z=$("#scene");if(!z||!CAM.ok||document.hidden||CAM.re){garH=Date.now();return}const v=CAM.v;if(v.paused)v.play().catch(()=>{});
+  const tk=CAM.f.getVideoTracks()[0];if(v.currentTime!==garT&&v.videoWidth&&tk&&tk.readyState==="live"&&!tk.muted){garT=v.currentTime;garH=Date.now();garN=0}else if(Date.now()-garH>2500){garH=Date.now();if(garN++<2)rouvre();else{CAM.ok=false;CAM.err="La caméra s'est figée. Touche le bouton pour la relancer.";dessine()}}},700);
 let verrou=null;async function veille(){try{if(navigator.wakeLock&&!document.hidden)verrou=await navigator.wakeLock.request("screen")}catch{}}
 const cadre=()=>{const v=CAM.v,w=v.videoWidth,h=v.videoHeight,cw=Math.min(w,h*3/4),ch=cw*4/3;return{w,h,cw,ch,x:(w-cw)/2,y:(h-ch)/2}};
 function prise(){const v=CAM.v;if(!CAM.ok||!v||!v.videoWidth)return null;const c=cadre();cx.drawImage(v,c.x,c.y,c.cw,c.ch,0,0,VW,VH);return grisDe(cx.getImageData(0,0,VW,VH).data)}
@@ -243,7 +250,7 @@ const ecran=(x,y)=>{const c=cadre(),r=$("#scene").getBoundingClientRect(),z=Math
 let ouv=null,oid=0;const att=new Map();
 function vision(m){if(!ouv){ouv=new Worker(URL.createObjectURL(new Blob([$("#moteur").textContent],{type:"text/javascript"})));ouv.onmessage=e=>{const f=att.get(e.data.id);att.delete(e.data.id);if(e.data.err)console.error(e.data.err);f&&f(e.data)}}return new Promise(ok=>{m.id=++oid;att.set(m.id,ok);ouv.postMessage(m)})}
 const charge={};
-function chargeRefs(o){const k=cleI(o);(IM[k]||[]).forEach((r,i)=>{const q=k+"_"+i;if(!r||charge[q])return;charge[q]=1;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=VW;c.height=VH;const x=c.getContext("2d");x.drawImage(im,0,0,VW,VH);r.im=im;vision({t:"ref",o:k,i,p:r.p,buf:grisDe(x.getImageData(0,0,VW,VH).data)});dessine()};im.src="data:image/jpeg;base64,"+r.d})}
+function chargeRefs(o){const k=cleI(o);(IM[k]||[]).forEach((r,i)=>{const q=k+"_"+i;if(!r||charge[q]||i>=((S.O[o]||{}).nb||6))return;charge[q]=1;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=VW;c.height=VH;const x=c.getContext("2d");x.drawImage(im,0,0,VW,VH);r.im=im;vision({t:"ref",o:k,i,p:r.p,buf:grisDe(x.getImageData(0,0,VW,VH).data)});dessine()};im.src="data:image/jpeg;base64,"+r.d})}
 
 /* Cacher : une photo de départ, puis quelques vues autour pour que le chasseur le retrouve sous plusieurs angles */
 const H={e:"vise",l:[],t:0,msg:"",pose:null,occ:false,man:0};
@@ -269,11 +276,17 @@ function couleur(){ // couleur la plus présente autour de l'objet
 
 /* Chercher */
 const Q={i:0,vu:{},ouvert:false,ind:0,occ:false};
+const pause=t=>new Promise(ok=>setTimeout(ok,t));
+const nettete=g=>{let t=0;for(let y=8;y<VH-8;y+=6)for(let x=8,i=y*VW+8;x<VW-8;x+=3,i+=3){const d=2*g[i]-g[i-2]-g[i+2];t+=d*d}return t};
+async function priseNette(){let m=null,n=-1;for(let i=0;i<3;i++){const g=prise();if(g){const q=nettete(g);if(q>n){n=q;m=g}}if(i<2)await pause(45)}return m}
+const clair=g=>{let t=0,n=0;for(let i=0;i<g.length;i+=97){t+=g[i];n++}return t/n};
+let etatV="";function dit(x){if(x===etatV)return;etatV=x;const e=$("#dit");if(e)e.textContent=x}
 async function pasChasse(){
-  const L=Object.entries(S.O).filter(([,o])=>o.nb&&o.tr==null).map(([c])=>c);L.forEach(chargeRefs);if(!L.length)return;const g=prise();if(!g)return;
+  const L=Object.entries(S.O).filter(([,o])=>o.nb&&o.tr==null).map(([c])=>c);L.forEach(chargeRefs);if(!L.length)return;const g=await priseNette();if(!g)return;
   const suivi=L.filter(c=>Q.vu[c]&&Date.now()-Q.vu[c].t<900),o=suivi.length&&Q.i%3?suivi[Q.i%suivi.length]:L[Q.i%L.length];Q.i++;
-  const k=cleI(o),r=(await vision({t:"q",buf:g,objs:[k]})).r,m=r&&r[k];
-  if(m&&m.n>=12&&m.x>-20&&m.x<VW+20&&m.y>-20&&m.y<VH+20){const a=Q.vu[o],n=a&&Date.now()-a.t<1600&&Math.hypot(a.x-m.x,a.y-m.y)<170?a.n+1:1,l=IM[k];Q.vu[o]={x:m.x,y:m.y,s:m.s*((l&&l[m.i]&&l[m.i].s)||1),t:Date.now(),n};if(n===2){son(1);if(navigator.vibrate)navigator.vibrate([60,40,60])}}
+  const k=cleI(o),R=await vision({t:"q",buf:g,objs:[k]}),r=R.r,m=r&&r[k],lum=clair(g);if(!S||S.ph!=="chasse")return;
+  dit(manque().length?"":lum<22?"🌑 Il fait trop sombre, allume la lumière.":R.n<70?"Rien de précis ici, vise un endroit avec des objets.":"🔍 Je compare avec les cachettes…");
+  if(m&&m.n>=8&&m.x>-20&&m.x<VW+20&&m.y>-20&&m.y<VH+20){const a=Q.vu[o],n=a&&Date.now()-a.t<1600&&Math.hypot(a.x-m.x,a.y-m.y)<170?a.n+1:1,l=IM[k];Q.vu[o]={x:m.x,y:m.y,s:m.s*((l&&l[m.i]&&l[m.i].s)||1),t:Date.now(),n};if(n===2){son(1);if(navigator.vibrate)navigator.vibrate([60,40,60])}}
 }
 let enCours=false;
 async function boucle(){ // une analyse à la fois, au rythme du téléphone
@@ -288,6 +301,14 @@ function anime(){
     if(S&&S.ph==="chasse")for(const c in S.O){const v=Q.vu[c];pose("o_"+c,v||{},!!v&&v.n>=2&&t-v.t<1300&&S.O[c].tr==null)}
   }requestAnimationFrame(anime)}
 requestAnimationFrame(anime);
+
+/* « C'est là ! » : le chasseur envoie une photo, le cacheur répond. Le jeu marche même si la reconnaissance rate. */
+let PI=null,pisteRecue=null;const pisteVue=new Set();
+function piste(){if(PI&&!PI.r&&Date.now()-PI.t<20000||!prise())return;const d=jpeg(),id=rnd(8);PI={id,t:Date.now(),non:{},r:""};const m={k:"piste",id,d,man:S.man};envoi({...m});setTimeout(()=>envoi({...m}),1500);dessine();setTimeout(()=>{if(PI&&PI.id===id&&!PI.r){PI.r="Pas de réponse. Demande-lui de regarder son téléphone.";dessine();finPiste(id)}},20000)}
+const finPiste=id=>setTimeout(()=>{if(PI&&PI.id===id){PI=null;dessine()}},4000);
+function pisteMsg(m){if(!S||S.ph!=="chasse"||m.man!==S.man)return;
+  if(m.k==="piste"){const o=S.O[CID];if(m.c!==S.ch||!o||!o.nb||o.tr!=null||pisteVue.has(m.id))return;pisteVue.add(m.id);pisteRecue={id:m.id,d:String(m.d).replace(/[^A-Za-z0-9+/=]/g,""),man:m.man};son(4);if(navigator.vibrate)navigator.vibrate([200,100,200]);dessine()}
+  else if(PI&&PI.id===m.id&&!PI.r){PI.non[m.c]=1;if(Object.entries(S.O).every(([c,o])=>!o.nb||o.tr!=null||PI.non[c])){PI.r="Non, pas ici !";son(3);finPiste(PI.id);dessine()}}}
 
 /* Sons */
 let AC=null;function son(n){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const N=[[],[[660,0,.09],[990,.1,.14]],[[520,0,.1],[660,.1,.1],[880,.2,.2]],[[220,0,.22]],[[880,0,.12],[880,.2,.12],[1174,.4,.3]],[[784,0,.14],[988,.15,.14],[1318,.3,.35]]][n]||[];for(const[f,t,d]of N){const o=AC.createOscillator(),g=AC.createGain(),a=AC.currentTime+t;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,a);g.gain.exponentialRampToValueAtTime(.3,a+.015);g.gain.exponentialRampToValueAtTime(.0001,a+d);o.connect(g).connect(AC.destination);o.start(a);o.stop(a+d+.05)}}catch{}}
@@ -304,10 +325,10 @@ function dessine(){
   const h=page(),el=$("#app"),k=clef();
   if(k!==dernier){dernier=k;el.innerHTML=h;if(!$("#scene"))scrollTo(0,0)}else if(!$("#scene")||S.ph==="chasse"||H.e!=="mot"){const a=document.activeElement;if(!(a&&a.tagName==="INPUT"&&el.contains(a))&&el.dataset.h!==h){const s=$(".tiroir"),y=s?s.scrollTop:0;el.innerHTML=h;const s2=$(".tiroir");if(s2)s2.scrollTop=y}}
   el.dataset.h=h;
-  const z=$("#scene"),F=$("#fond");F.hidden=!z;if(z&&CAM.v){if(CAM.v.parentNode!==F)F.append(CAM.v);if(CAM.v.paused)CAM.v.play().catch(()=>{})}
+  const z=$("#scene"),F=$("#fond");F.classList.toggle("off",!z);if(z&&CAM.v&&CAM.v.paused)CAM.v.play().catch(()=>{})
   document.querySelectorAll("canvas[data-pix]").forEach(c=>{const l=IM[cleI(c.dataset.o)];if(l&&l[0]){if(l[0].im)pixel(c,l[0].im,+c.dataset.pix);else chargeRefs(c.dataset.o)}});
   document.querySelectorAll("canvas[data-gal]").forEach(c=>{const o=c.dataset.gal,l=IM[cleI(o)];if(!l||!l[0])return;if(!l[0].im)return chargeRefs(o);c.width=VW;c.height=VH;const x=c.getContext("2d");x.drawImage(l[0].im,0,0,VW,VH);x.font=TAILLE+"px serif";x.textAlign="center";x.textBaseline="middle";x.shadowColor="#000a";x.shadowBlur=14;x.fillText(S.O[o].e,l[0].p[0],l[0].p[1])});
-  if(S&&S.ph+S.man!==phav){const p=S.ph;phav=S.ph+S.man;if(p==="cache"){Object.assign(H,{e:"vise",l:[],msg:"",pose:null,occ:false});son(2)}if(p==="chasse"){Q.vu={};Q.i=0;Q.ouvert=false;indAv=0;son(4)}if(p==="fin")son(5)}
+  if(S&&S.ph+S.man!==phav){const p=S.ph;phav=S.ph+S.man;if(p==="cache"){Object.assign(H,{e:"vise",l:[],msg:"",pose:null,occ:false});son(2)}if(p==="chasse"){Q.vu={};Q.i=0;PI=null;pisteRecue=null;etatV="";Q.ouvert=false;indAv=0;son(4)}if(p==="fin")son(5)}
   tic();
 }
 const clef=()=>!moiN||!salon?"entree":plein?"plein":!S?"attente":S.ph==="cache"?"cache"+S.man+(chasseur()||!S.O[CID]?"n":CAM.ok?H.e:"c"):S.ph+S.man+(S.ph==="chasse"&&chasseur()&&CAM.ok?"c":"");
@@ -324,7 +345,7 @@ function page(){
   if(!S)return `<h1>${relais.some(r=>r.ok)?"Toc toc…":"Connexion…"}</h1><p>${relais.some(r=>r.ok)?"On attend le créateur de la partie. Son téléphone doit rester ouvert sur le jeu.":"Quelques secondes."}</p><button class="b c" data-l="quitter">Créer ma propre partie</button>`;
   return S.ph==="salon"?pSalon():S.ph==="cache"?pCache():S.ph==="chasse"?pChasse():pFin();
 }
-const regles=()=>`<h3>Comment on joue</h3><div class="carte"><ol><li>Tout le monde est dans la même maison, chacun avec son téléphone.</li><li>Le chasseur ferme les yeux. Les autres ont <b>1 minute</b> pour viser un endroit et y cacher leur objet.</li><li>Le chasseur fouille avec sa caméra. S'il vise le bon endroit, l'objet apparaît : il le touche pour l'attraper.</li><li>Toutes les <b>1 min 30</b>, il reçoit un indice.</li></ol></div>`;
+const regles=()=>`<h3>Comment on joue</h3><div class="carte"><ol><li>Tout le monde est dans la même maison, chacun avec son téléphone.</li><li>Le chasseur ferme les yeux. Les autres ont <b>1 minute</b> pour viser un endroit et y cacher leur objet.</li><li>Le chasseur fouille avec sa caméra. L'objet est invisible : il n'apparaît que s'il vise la bonne cachette. Il le touche pour l'attraper.</li><li>Il est sûr de lui mais rien n'apparaît ? « 📸 Je crois que c'est là ! » envoie une photo au cacheur, qui répond oui ou non.</li><li>Toutes les <b>1 min 30</b>, il reçoit un indice.</li></ol></div>`;
 const vHote=()=>!hote()&&Date.now()-vuH>12000?`<div class="carte"><b>Connexion avec ${esc(nomJ((S.J[0]||{}).c))} perdue.</b> Son téléphone doit rester ouvert sur le jeu.</div>`:"";
 function camBloc(){return CAM.ok?`<p class="doux">📷 Ta caméra est prête.</p>`:`<button class="b" data-l="cam">📷 Activer ma caméra</button>${CAM.err?`<p style="color:var(--non);font-weight:700" role="alert">${esc(CAM.err)}</p>`:""}`}
 function pSalon(){
@@ -346,13 +367,14 @@ function pCache(){
     <div class="bas">${H.e==="scan"?`<p class="msg">Recule, avance et tourne doucement autour de ${o.e}</p><div class="pts">${Array.from({length:6},(_,i)=>`<i class="${i<H.l.length?"on":""}"></i>`).join("")}</div><button class="b c" data-l="fini" ${H.l.length<2?"disabled":""}>C'est bon</button>`:`<p class="msg">${esc(H.msg||"Vise un endroit avec des détails, puis cache-le")}</p><button class="b" style="background:var(--sol);color:var(--nuit);min-height:66px;font-size:20px" data-l="cacher">Cacher ici</button>`}</div></div>`;
 }
 function pChasse(){
+  if(PI&&!PI.r&&chasseur()){const n=Object.values(S.O).filter(o=>o.tr!=null).length;if(PI.n==null)PI.n=n;else if(n>PI.n){PI.r="Oui, trouvé ! 🎉";son(5);finPiste(PI.id)}}
   const E=Object.entries(S.O),tr=E.filter(([,o])=>o.tr!=null||o.rate).length,n=nbInd(),liste=`<div class="liste">${E.map(([,o])=>`<span class="${o.tr!=null||o.rate?"ok":""}">${o.e}</span>`).join("")}</div>`;
-  if(!chasseur()){const o=S.O[CID];return `<div class="noir"><h2>🔦 ${esc(nomJ(S.ch))} cherche…</h2><div class="temps" id="t" style="font-size:78px"></div><div style="font-size:44px;margin:6px 0">${E.map(([,x])=>`<span style="opacity:${x.tr!=null||x.rate?1:.35}">${x.e}</span>`).join(" ")}</div><p>${tr} trouvé${tr>1?"s":""} sur ${E.length}</p>${o?`<p><b>${o.rate?"Tu n'as pas caché ton objet à temps.":o.tr!=null?"Ton objet a été trouvé.":"Ton objet tient bon ! Ne regarde pas ta cachette."}</b></p>`:""}<p style="opacity:.8">Prochain indice dans <span id="ti"></span></p>${hote()?`<button class="b c p" data-a='{"t":"stop"}'>Arrêter la manche</button>`:""}</div>`}
+  if(!chasseur()){const o=S.O[CID];if(pisteRecue&&o&&o.tr==null){const l=(IM[cleI(CID)]||[])[0];return `<div class="noir"><h2>${esc(nomJ(S.ch))} demande si c'est là</h2><div class="gal" style="width:100%"><div><img alt="Photo du chasseur" src="data:image/jpeg;base64,${pisteRecue.d}" style="width:100%;border-radius:14px;display:block"><p>Sa photo</p></div>${l?`<div><img alt="Ta cachette" src="data:image/jpeg;base64,${l.d}" style="width:100%;border-radius:14px;display:block"><p>Ta cachette ${o.e}</p></div>`:""}</div><button class="b" style="background:var(--sol);color:var(--nuit)" data-l="oui">Oui, trouvé !</button><button class="b c" data-l="non">Non, pas ici</button><div class="temps" id="t" hidden></div></div>`}return `<div class="noir"><h2>🔦 ${esc(nomJ(S.ch))} cherche…</h2><div class="temps" id="t" style="font-size:78px"></div><div style="font-size:44px;margin:6px 0">${E.map(([,x])=>`<span style="opacity:${x.tr!=null||x.rate?1:.35}">${x.e}</span>`).join(" ")}</div><p>${tr} trouvé${tr>1?"s":""} sur ${E.length}</p>${o?`<p><b>${o.rate?"Tu n'as pas caché ton objet à temps.":o.tr!=null?"Ton objet a été trouvé.":"Ton objet tient bon ! Ne regarde pas ta cachette."}</b></p>`:""}<p style="opacity:.8">Prochain indice dans <span id="ti"></span></p>${hote()?`<button class="b c p" data-a='{"t":"stop"}'>Arrêter la manche</button>`:""}</div>`}
   if(!CAM.ok)return `<h1 style="font-size:46px">Ta caméra !</h1>${camBloc()}<div class="temps" id="t"></div>`;
   const reste=E.filter(([,o])=>o.nb&&o.tr==null),mq=manque().length;
   return `<div id="scene"><div class="haut"><div><div class="temps" id="t"></div><small style="font-weight:700">Indice dans <span id="ti"></span></small></div>${liste}</div>${reste.map(([c,o])=>`<div class="obj la tape" id="o_${c}" hidden><button data-a='${JSON.stringify({t:"trouve",o:c})}' data-man="1" aria-label="Attraper ${o.e}"></button><span style="pointer-events:none">${o.e}</span></div>`).join("")}
     <div class="bas">${Q.ouvert&&n?`<div class="tiroir">${reste.map(([c,o])=>{const i=indice(o,n);return`<div class="ind">${i.p?`<canvas data-pix="${i.p}" data-o="${c}" width="180" height="240"></canvas>`:`<span style="font-size:42px;line-height:1">${o.e}</span>`}<span>${i.p?o.e+" ":""}${i.x}<br><small class="doux">caché par ${esc(nomJ(c))}</small></span></div>`}).join("")}</div>`:""}
-    ${mq?`<p class="msg">Réception des cachettes, encore ${mq}…</p>`:n?"":`<p class="msg">Balaie lentement la pièce. L'objet apparaît quand tu vises le bon endroit.</p>`}<div style="display:flex;gap:8px">${n?`<button class="b" style="background:var(--sol);color:var(--nuit);margin:0" data-l="ind">💡 ${Q.ouvert?"Fermer":"Indice "+n}</button>`:""}<button class="b c" style="margin:0" data-l="abandon">${Q.sur?"Sûr ?":"J'abandonne"}</button></div></div></div>`;
+    ${PI?`<p class="msg">${PI.r||"Photo envoyée, on attend la réponse…"}</p>`:mq?`<p class="msg">Réception des cachettes, encore ${mq}…</p>`:`${n?"":`<p class="msg" style="margin-bottom:4px">L'objet reste invisible. Il apparaît quand tu vises sa cachette, 2 secondes sans bouger.</p>`}<p class="msg" id="dit" style="font-size:14px;min-height:20px">${etatV}</p>`}<button class="b" style="background:var(--sol);color:var(--nuit);margin:0 0 8px" data-l="piste" ${PI&&!PI.r?"disabled":""}>📸 Je crois que c'est là !</button><div style="display:flex;gap:8px">${n?`<button class="b" style="background:#fff8e4;color:var(--nuit);margin:0" data-l="ind">💡 ${Q.ouvert?"Fermer":"Indice "+n}</button>`:""}<button class="b c" style="margin:0" data-l="abandon">${Q.sur?"Sûr ?":"J'abandonne"}</button></div></div></div>`;
 }
 function pFin(){
   const E=Object.entries(S.O),tr=E.filter(([,o])=>o.tr!=null||o.rate).length,tous=tr===E.length,C=[...S.J].sort((a,b)=>b.pts-a.pts);
@@ -366,6 +388,8 @@ document.addEventListener("click",async e=>{
   if(d.a){const a=JSON.parse(d.a);if(d.man)a.man=S.man;if(a.t==="trouve"){if(b.fait)return;b.fait=1;son(5)}return action(a)}
   if(d.l==="cam")return camera();if(d.l==="cacher")return cacher();if(d.l==="fini")return valider();
   if(d.l==="ailleurs"){H.e="vise";H.l=[];H.msg="";action({t:"retire",man:S.man});return dessine()}
+  if(d.l==="piste")return piste();if(d.l==="relance"){CAM.err="";return rouvre()}
+  if(d.l==="oui"||d.l==="non"){const p=pisteRecue;pisteRecue=null;if(p){if(d.l==="oui")action({t:"avoue",o:CID,man:p.man});else envoi({k:"pasla",id:p.id,man:p.man})}return dessine()}
   if(d.l==="ind"){Q.ouvert=!Q.ouvert;return dessine()}
   if(d.l==="abandon"){if(Q.sur){Q.sur=false;return action({t:"stop"})}Q.sur=true;setTimeout(()=>{Q.sur=false},4000);return dessine()}
   if(d.l==="quitter"){salon=null;S=null;relais.forEach(r=>r.stop());relais=[];cle=null;history.replaceState(0,"",location.pathname+location.search);creer();return}
